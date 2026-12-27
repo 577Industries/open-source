@@ -1,0 +1,440 @@
+{
+  "run_id": "run_0913c440cbba",
+  "pipeline_spec": {
+    "pipeline_id": "bench-fraud-qwen25-explainer",
+    "name": "Open-Weight Fraud Investigator Explainer (Qwen/Qwen2.5-0.5B-Instruct)",
+    "track": "open_weight_llm",
+    "dataset_id": "ds_forge-fraud-investigator_db35124e",
+    "dataset_fingerprint": "db35124ef2fc06b8a2dbe3ff0ad7b7c35402e96c249e1d56279f87194af2158a",
+    "base_model": {
+      "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+      "family": "Qwen2.5",
+      "revision": "pinned-local",
+      "weight_sha256": "db35124ef2fc06b8a2dbe3ff0ad7b7c35402e96c249e1d56279f87194af2158a",
+      "license": "Apache-2.0",
+      "parameter_count_hint": "",
+      "local_path": null
+    },
+    "compute_backend": "local",
+    "seed": 42,
+    "stage_configs": {
+      "training": {
+        "lora_r": 8,
+        "lora_alpha": 16,
+        "epochs": 3,
+        "lr": 0.0003,
+        "training_mode": "sft",
+        "max_eval_generations": 3
+      }
+    },
+    "validation_policy": {
+      "min_primary_metric": 0.35,
+      "primary_metric_name": "pr_auc",
+      "min_gain_over_baseline": -0.1,
+      "max_fpr_at_threshold": 0.05,
+      "max_fairness_disparity": 0.25,
+      "max_p95_latency_ms": 15000.0,
+      "max_peak_vram_mb": 7800.0,
+      "require_zero_leakage": true,
+      "require_human_approval": true,
+      "opa_policy_path": null
+    },
+    "deployment_config": {
+      "model_id": "forge-fraud-explainer-qwen25",
+      "version": "1.0.0"
+    },
+    "tags": [
+      "bench-fraud",
+      "llm-explainer",
+      "prereg-forge-bench-fraud-v1-s42"
+    ]
+  },
+  "pipeline_spec_sha256": "e9427eea1d4913f6f4c47c688ec07df1ba400840f6640a8d294f4847540d6a46",
+  "git_commit": "0aa0c50",
+  "env_lock_sha256": "9eda299e667ea19079af653593dd239f4e7dd2c67fcc0c691335fc6d5632794d",
+  "hardware_fingerprint": {
+    "os": "Linux",
+    "os_release": "6.18.33.2-microsoft-standard-WSL2",
+    "machine": "x86_64",
+    "python_version": "3.12.8",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA RTX PRO 1000 Blackwell Generation Laptop GPU",
+    "gpu_vram_mb": 8150.6,
+    "torch_version": "2.11.0+cu128"
+  },
+  "status": "passed",
+  "stages": {
+    "data_prep": {
+      "stage": "data_prep",
+      "status": "passed",
+      "started_at": "2026-12-27T11:53:17.667122Z",
+      "completed_at": "2026-12-27T11:53:17.667124Z",
+      "duration_seconds": 0.0077,
+      "input_hash": "51ee40f3e5eeb9f1777683ce34edc7857d8c9bb432f0b0f3973772520ea27117",
+      "output_hash": "d3f63a12691e00bfdd12246980a4d6627373f179594fac28c0ea57d6bfc9026b",
+      "metrics": {
+        "train_examples": 12,
+        "val_examples": 3,
+        "test_examples": 3,
+        "leakage_passed": true,
+        "leakage_issues": []
+      },
+      "artifacts": [],
+      "gate_checks": [
+        {
+          "name": "zero_leakage",
+          "passed": true,
+          "observed": true,
+          "threshold": true,
+          "message": ""
+        }
+      ],
+      "notes": [],
+      "error": null
+    },
+    "training": {
+      "stage": "training",
+      "status": "passed",
+      "started_at": "2026-12-27T11:54:22.868286Z",
+      "completed_at": "2026-12-27T11:54:22.868294Z",
+      "duration_seconds": 60.9639,
+      "input_hash": "d3f63a12691e00bfdd12246980a4d6627373f179594fac28c0ea57d6bfc9026b",
+      "output_hash": "5223ec666a447613ac0933d1b3e9459c852ad535761a4174b733315bfe212299",
+      "metrics": {
+        "architecture": "qwen2-pretrained",
+        "base_model_resolved": ".forge-runtime/model-cache/Qwen__Qwen2.5-0.5B-Instruct",
+        "training_mode": "sft",
+        "adapter_method": "lora",
+        "device_used": "cuda:0",
+        "peak_vram_mb": 1774.63,
+        "train_loss_start": 0.4196,
+        "train_loss_end": 0.0004,
+        "lora_r": 8,
+        "compute_backend": "local"
+      },
+      "artifacts": [],
+      "gate_checks": [],
+      "notes": [],
+      "error": null
+    },
+    "aggregation": {
+      "stage": "aggregation",
+      "status": "passed",
+      "started_at": "2026-12-27T11:54:24.508953Z",
+      "completed_at": "2026-12-27T11:54:24.508958Z",
+      "duration_seconds": 1.6301,
+      "input_hash": "5223ec666a447613ac0933d1b3e9459c852ad535761a4174b733315bfe212299",
+      "output_hash": "0e26d73041baafa2843145cae72932b781970bc17fa5503db55310157bd3128e",
+      "metrics": {
+        "merge_method": "linear",
+        "candidate_artifact_sha256": "bb5c3eadfb1292de3459707125a6515c7c505facdf6433f05db070c15ef980d6",
+        "artifact_size_bytes": 1260367416,
+        "gguf_exported": false
+      },
+      "artifacts": [
+        {
+          "name": "bench-fraud-qwen25-explainer-merged.safetensors",
+          "kind": "open_weight_llm_safetensors",
+          "path": ".forge-runtime/cas/objects/bb/bb5c3eadfb1292de3459707125a6515c7c505facdf6433f05db070c15ef980d6",
+          "sha256": "bb5c3eadfb1292de3459707125a6515c7c505facdf6433f05db070c15ef980d6",
+          "size_bytes": 1260367416,
+          "metadata": {
+            "architecture": "qwen2-pretrained",
+            "adapter_method": "lora",
+            "training_mode": "sft",
+            "merge_method": "linear"
+          }
+        },
+        {
+          "name": "export_manifest.json",
+          "kind": "llm_export_manifest",
+          "path": ".forge-runtime/cas/objects/89/89b0418241d4c1064cdfb84d282a3f0cf0987e0eafbe982f9151d8196bae37db",
+          "sha256": "89b0418241d4c1064cdfb84d282a3f0cf0987e0eafbe982f9151d8196bae37db",
+          "size_bytes": 474,
+          "metadata": {}
+        }
+      ],
+      "gate_checks": [],
+      "notes": [],
+      "error": null
+    },
+    "evaluation": {
+      "stage": "evaluation",
+      "status": "passed",
+      "started_at": "2026-12-27T11:54:24.518913Z",
+      "completed_at": "2026-12-27T11:54:24.518915Z",
+      "duration_seconds": 0.0004,
+      "input_hash": "0e26d73041baafa2843145cae72932b781970bc17fa5503db55310157bd3128e",
+      "output_hash": "90d015b6ca9a4f1a1f21fbf162125ddf36b3207d63a015cbaf27395b6cf85e5d",
+      "metrics": {
+        "quality_score": 1.0,
+        "eval_perplexity": 1.0002,
+        "baseline_perplexity": 3.5506,
+        "perplexity_reduction_ratio": 0.7183,
+        "json_schema_validity": 1.0,
+        "citation_groundedness": 1.0,
+        "generation_samples": [
+          {
+            "prompt": "Draft a grounded JSON SIU investigator decision for claim CLM-0010 amount $4200 with shared device_id and elevated velocity_24h. Citation: ds_public-credit_card-n6000_9b577718@9b57",
+            "generated": "{\"claim_id\":\"CLM-0010\",\"decision\":\"hold_for_siu_approval\",\"reason_codes\":[\"device_shared_entities\",\"amount\",\"velocity_24h\"],\"citations\":[\"ds_public-credit_card-n6000_9b577718@9b5777186c09#CLM-0010\"]}",
+            "json_valid": "True"
+          },
+          {
+            "prompt": "Draft a grounded JSON SIU investigator decision for claim CLM-0014 amount $4920 with shared device_id and elevated velocity_24h. Citation: ds_public-credit_card-n6000_9b577718@9b57",
+            "generated": "{\"claim_id\":\"CLM-0014\",\"decision\":\"hold_for_siu_approval\",\"reason_codes\":[\"device_shared_entities\",\"amount\",\"velocity_24h\"],\"citations\":[\"ds_public-credit_card-n6000_9b577718@9b5777186c09#CLM-0014\"]}",
+            "json_valid": "True"
+          },
+          {
+            "prompt": "Draft a grounded JSON SIU investigator decision for claim CLM-0006 amount $3480 with shared device_id and elevated velocity_24h. Citation: ds_public-credit_card-n6000_9b577718@9b57",
+            "generated": "{\"claim_id\":\"CLM-0006\",\"decision\":\"hold_for_siu_approval\",\"reason_codes\":[\"device_shared_entities\",\"amount\",\"velocity_24h\"],\"citations\":[\"ds_public-credit_card-n6000_9b577718@9b5777186c09#CLM-0006\"]}",
+            "json_valid": "True"
+          }
+        ]
+      },
+      "artifacts": [
+        {
+          "name": "llm_evaluation_report.json",
+          "kind": "evaluation_report",
+          "path": ".forge-runtime/cas/objects/90/90d015b6ca9a4f1a1f21fbf162125ddf36b3207d63a015cbaf27395b6cf85e5d",
+          "sha256": "90d015b6ca9a4f1a1f21fbf162125ddf36b3207d63a015cbaf27395b6cf85e5d",
+          "size_bytes": 1533,
+          "metadata": {}
+        }
+      ],
+      "gate_checks": [],
+      "notes": [],
+      "error": null
+    },
+    "benchmarking": {
+      "stage": "benchmarking",
+      "status": "passed",
+      "started_at": "2026-12-27T11:54:24.528214Z",
+      "completed_at": "2026-12-27T11:54:24.528216Z",
+      "duration_seconds": 0.0003,
+      "input_hash": "90d015b6ca9a4f1a1f21fbf162125ddf36b3207d63a015cbaf27395b6cf85e5d",
+      "output_hash": "a5405a5aa941bb431f46453b8a584e373e6573494ec0610b9c6a5031500b1c70",
+      "metrics": {
+        "candidate_perplexity": 1.0002,
+        "base_model_perplexity": 3.5506,
+        "gain_over_baseline": 0.7183,
+        "tokens_per_second": 7.94,
+        "ttft_ms": 15.253,
+        "p95_latency_ms": 10142.102,
+        "peak_vram_mb": 1774.63,
+        "device_used": "cuda:0"
+      },
+      "artifacts": [
+        {
+          "name": "llm_benchmark_report.json",
+          "kind": "benchmark_report",
+          "path": ".forge-runtime/cas/objects/a5/a5405a5aa941bb431f46453b8a584e373e6573494ec0610b9c6a5031500b1c70",
+          "sha256": "a5405a5aa941bb431f46453b8a584e373e6573494ec0610b9c6a5031500b1c70",
+          "size_bytes": 205,
+          "metadata": {}
+        }
+      ],
+      "gate_checks": [],
+      "notes": [],
+      "error": null
+    },
+    "validation": {
+      "stage": "validation",
+      "status": "passed",
+      "started_at": "2026-12-27T11:54:24.656185Z",
+      "completed_at": "2026-12-27T11:54:24.656186Z",
+      "duration_seconds": 0.1198,
+      "input_hash": "a5405a5aa941bb431f46453b8a584e373e6573494ec0610b9c6a5031500b1c70",
+      "output_hash": "fc122920f094632b0edc0a26bd5fe575c27218aaf5a8616afa03cb9bf8603570",
+      "metrics": {
+        "policy_engine": "opa_rego_v1",
+        "policy_sha256": "806a056606880d03bb81adc8cde6cabf7cf43d73781e56992e518a452b16acc2",
+        "decision_sha256": "fc122920f094632b0edc0a26bd5fe575c27218aaf5a8616afa03cb9bf8603570",
+        "allowed": true,
+        "violations": [],
+        "release_manifest_id": "rel_04126aaba016",
+        "merkle_root": "59cb22e3074450d4f03f06fc659361d6397eaa48565ed3f5ad6229a95b7c0624",
+        "merkle_leaf_index": 174,
+        "pqc_signed_mldsa65": true,
+        "human_signature_verified": false
+      },
+      "artifacts": [],
+      "gate_checks": [
+        {
+          "name": "zero_leakage",
+          "passed": true,
+          "observed": true,
+          "threshold": true,
+          "message": "ok"
+        },
+        {
+          "name": "min_primary_metric",
+          "passed": true,
+          "observed": 1.0,
+          "threshold": 0.35,
+          "message": "ok"
+        },
+        {
+          "name": "min_gain_over_baseline",
+          "passed": true,
+          "observed": 0.7183,
+          "threshold": -0.1,
+          "message": "ok"
+        },
+        {
+          "name": "max_fpr_at_threshold",
+          "passed": true,
+          "observed": 0.0,
+          "threshold": 0.05,
+          "message": "ok"
+        },
+        {
+          "name": "max_fairness_disparity",
+          "passed": true,
+          "observed": 0.0,
+          "threshold": 0.25,
+          "message": "ok"
+        },
+        {
+          "name": "max_p95_latency_ms",
+          "passed": true,
+          "observed": 10142.102,
+          "threshold": 15000.0,
+          "message": "ok"
+        },
+        {
+          "name": "max_peak_vram_mb",
+          "passed": true,
+          "observed": 1774.63,
+          "threshold": 7800.0,
+          "message": "ok"
+        },
+        {
+          "name": "human_approval",
+          "passed": true,
+          "observed": true,
+          "threshold": true,
+          "message": "ok"
+        }
+      ],
+      "notes": [],
+      "error": null
+    },
+    "deployment": {
+      "stage": "deployment",
+      "status": "passed",
+      "started_at": "2026-12-27T11:54:24.674040Z",
+      "completed_at": "2026-12-27T11:54:24.674042Z",
+      "duration_seconds": 0.006,
+      "input_hash": "fc122920f094632b0edc0a26bd5fe575c27218aaf5a8616afa03cb9bf8603570",
+      "output_hash": "9616333b9e6e181ad94bb0d8dd4efb91a2c7703e1099e144f7c128883d68ce88",
+      "metrics": {
+        "deployment_id": "dep_bc11d052c9",
+        "model_id": "forge-fraud-explainer-qwen25",
+        "version": "1.0.0",
+        "rollout_stage": "active",
+        "endpoint_url": "http://127.0.0.1:8400/v1/chat/completions",
+        "serving_backend": "forge_native_pytorch_cuda_openai_compat",
+        "artifact_sha256": "bb5c3eadfb1292de3459707125a6515c7c505facdf6433f05db070c15ef980d6"
+      },
+      "artifacts": [],
+      "gate_checks": [],
+      "notes": [],
+      "error": null
+    }
+  },
+  "candidate_artifact_sha256": "bb5c3eadfb1292de3459707125a6515c7c505facdf6433f05db070c15ef980d6",
+  "model_card": {
+    "model_id": "forge-fraud-explainer-qwen25",
+    "version": "1.0.0",
+    "run_id": "run_0913c440cbba",
+    "track": "open_weight_llm",
+    "base_model": {
+      "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+      "family": "Qwen2.5",
+      "revision": "pinned-local",
+      "weight_sha256": "db35124ef2fc06b8a2dbe3ff0ad7b7c35402e96c249e1d56279f87194af2158a",
+      "license": "Apache-2.0",
+      "parameter_count_hint": "",
+      "local_path": null
+    },
+    "dataset_fingerprint": "db35124ef2fc06b8a2dbe3ff0ad7b7c35402e96c249e1d56279f87194af2158a",
+    "intended_use": "Open-Weight Fraud Investigator Explainer (Qwen/Qwen2.5-0.5B-Instruct)",
+    "metrics": {
+      "quality_score": 1.0,
+      "eval_perplexity": 1.0002,
+      "baseline_perplexity": 3.5506,
+      "perplexity_reduction_ratio": 0.7183,
+      "json_schema_validity": 1.0,
+      "citation_groundedness": 1.0,
+      "generation_samples": [
+        {
+          "prompt": "Draft a grounded JSON SIU investigator decision for claim CLM-0010 amount $4200 with shared device_id and elevated velocity_24h. Citation: ds_public-credit_card-n6000_9b577718@9b57",
+          "generated": "{\"claim_id\":\"CLM-0010\",\"decision\":\"hold_for_siu_approval\",\"reason_codes\":[\"device_shared_entities\",\"amount\",\"velocity_24h\"],\"citations\":[\"ds_public-credit_card-n6000_9b577718@9b5777186c09#CLM-0010\"]}",
+          "json_valid": "True"
+        },
+        {
+          "prompt": "Draft a grounded JSON SIU investigator decision for claim CLM-0014 amount $4920 with shared device_id and elevated velocity_24h. Citation: ds_public-credit_card-n6000_9b577718@9b57",
+          "generated": "{\"claim_id\":\"CLM-0014\",\"decision\":\"hold_for_siu_approval\",\"reason_codes\":[\"device_shared_entities\",\"amount\",\"velocity_24h\"],\"citations\":[\"ds_public-credit_card-n6000_9b577718@9b5777186c09#CLM-0014\"]}",
+          "json_valid": "True"
+        },
+        {
+          "prompt": "Draft a grounded JSON SIU investigator decision for claim CLM-0006 amount $3480 with shared device_id and elevated velocity_24h. Citation: ds_public-credit_card-n6000_9b577718@9b57",
+          "generated": "{\"claim_id\":\"CLM-0006\",\"decision\":\"hold_for_siu_approval\",\"reason_codes\":[\"device_shared_entities\",\"amount\",\"velocity_24h\"],\"citations\":[\"ds_public-credit_card-n6000_9b577718@9b5777186c09#CLM-0006\"]}",
+          "json_valid": "True"
+        }
+      ]
+    },
+    "benchmark_summary": {
+      "candidate_perplexity": 1.0002,
+      "base_model_perplexity": 3.5506,
+      "gain_over_baseline": 0.7183,
+      "tokens_per_second": 7.94,
+      "ttft_ms": 15.253,
+      "p95_latency_ms": 10142.102,
+      "peak_vram_mb": 1774.63,
+      "device_used": "cuda:0"
+    },
+    "fairness_summary": {},
+    "limitations": [
+      "Self-hosted open-weight/ML model validated on pinned holdout distribution only.",
+      "Monitor Stage 7 drift telemetry and capture human edits through the Closed-Loop Flywheel."
+    ],
+    "hardware_profile": {
+      "os": "Linux",
+      "os_release": "6.18.33.2-microsoft-standard-WSL2",
+      "machine": "x86_64",
+      "python_version": "3.12.8",
+      "cuda_available": true,
+      "gpu_name": "NVIDIA RTX PRO 1000 Blackwell Generation Laptop GPU",
+      "gpu_vram_mb": 8150.6,
+      "torch_version": "2.11.0+cu128"
+    },
+    "created_at": "2026-12-27T11:54:24.602830Z"
+  },
+  "release_manifest": {
+    "manifest_id": "rel_04126aaba016",
+    "run_id": "run_0913c440cbba",
+    "model_id": "forge-fraud-explainer-qwen25",
+    "version": "1.0.0",
+    "candidate_artifact_sha256": "bb5c3eadfb1292de3459707125a6515c7c505facdf6433f05db070c15ef980d6",
+    "dataset_fingerprint": "db35124ef2fc06b8a2dbe3ff0ad7b7c35402e96c249e1d56279f87194af2158a",
+    "base_model_sha256": "db35124ef2fc06b8a2dbe3ff0ad7b7c35402e96c249e1d56279f87194af2158a",
+    "pipeline_spec_sha256": "e9427eea1d4913f6f4c47c688ec07df1ba400840f6640a8d294f4847540d6a46",
+    "sbom_sha256": "fb5acbd9949bdf9d9c37f4d9849fd3eaadcb1ab4a1808262182ca17dcf0a21e5",
+    "validation_passed": true,
+    "policy_decision_hash": "fc122920f094632b0edc0a26bd5fe575c27218aaf5a8616afa03cb9bf8603570",
+    "human_approver": "Thomas G. Waweru",
+    "human_approved_at": "2026-12-27T11:54:24.649628Z",
+    "human_signature": null,
+    "merkle_leaf_index": 174,
+    "merkle_root": "59cb22e3074450d4f03f06fc659361d6397eaa48565ed3f5ad6229a95b7c0624",
+    "signature_ed25519": "2Vaznfj8maN9ftHDLiTyMTTurj8EoNHgCdedqBuUxtOi7edB3/EsCuF6keIgNumoOwY+lU2XAJ35nPPkVoH8Aw==",
+    "signer_key_id": "ae184a16c5a252e6",
+    "signature_mldsa65": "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",
+    "signer_mldsa65_key_id": "mldsa65-2e7e2da7386ca15f",
+    "created_at": "2026-12-27T11:54:24.656151Z"
+  },
+  "parent_run_id": null,
+  "created_at": "2026-12-27T11:53:17.651005Z",
+  "updated_at": "2026-12-27T11:54:24.680412Z"
+}

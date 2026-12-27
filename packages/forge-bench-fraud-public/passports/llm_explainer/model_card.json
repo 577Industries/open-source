@@ -1,0 +1,68 @@
+{
+  "model_id": "forge-fraud-explainer-qwen25",
+  "version": "1.0.0",
+  "run_id": "run_0913c440cbba",
+  "track": "open_weight_llm",
+  "base_model": {
+    "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+    "family": "Qwen2.5",
+    "revision": "pinned-local",
+    "weight_sha256": "db35124ef2fc06b8a2dbe3ff0ad7b7c35402e96c249e1d56279f87194af2158a",
+    "license": "Apache-2.0",
+    "parameter_count_hint": "",
+    "local_path": null
+  },
+  "dataset_fingerprint": "db35124ef2fc06b8a2dbe3ff0ad7b7c35402e96c249e1d56279f87194af2158a",
+  "intended_use": "Open-Weight Fraud Investigator Explainer (Qwen/Qwen2.5-0.5B-Instruct)",
+  "metrics": {
+    "quality_score": 1.0,
+    "eval_perplexity": 1.0002,
+    "baseline_perplexity": 3.5506,
+    "perplexity_reduction_ratio": 0.7183,
+    "json_schema_validity": 1.0,
+    "citation_groundedness": 1.0,
+    "generation_samples": [
+      {
+        "prompt": "Draft a grounded JSON SIU investigator decision for claim CLM-0010 amount $4200 with shared device_id and elevated velocity_24h. Citation: ds_public-credit_card-n6000_9b577718@9b57",
+        "generated": "{\"claim_id\":\"CLM-0010\",\"decision\":\"hold_for_siu_approval\",\"reason_codes\":[\"device_shared_entities\",\"amount\",\"velocity_24h\"],\"citations\":[\"ds_public-credit_card-n6000_9b577718@9b5777186c09#CLM-0010\"]}",
+        "json_valid": "True"
+      },
+      {
+        "prompt": "Draft a grounded JSON SIU investigator decision for claim CLM-0014 amount $4920 with shared device_id and elevated velocity_24h. Citation: ds_public-credit_card-n6000_9b577718@9b57",
+        "generated": "{\"claim_id\":\"CLM-0014\",\"decision\":\"hold_for_siu_approval\",\"reason_codes\":[\"device_shared_entities\",\"amount\",\"velocity_24h\"],\"citations\":[\"ds_public-credit_card-n6000_9b577718@9b5777186c09#CLM-0014\"]}",
+        "json_valid": "True"
+      },
+      {
+        "prompt": "Draft a grounded JSON SIU investigator decision for claim CLM-0006 amount $3480 with shared device_id and elevated velocity_24h. Citation: ds_public-credit_card-n6000_9b577718@9b57",
+        "generated": "{\"claim_id\":\"CLM-0006\",\"decision\":\"hold_for_siu_approval\",\"reason_codes\":[\"device_shared_entities\",\"amount\",\"velocity_24h\"],\"citations\":[\"ds_public-credit_card-n6000_9b577718@9b5777186c09#CLM-0006\"]}",
+        "json_valid": "True"
+      }
+    ]
+  },
+  "benchmark_summary": {
+    "candidate_perplexity": 1.0002,
+    "base_model_perplexity": 3.5506,
+    "gain_over_baseline": 0.7183,
+    "tokens_per_second": 7.94,
+    "ttft_ms": 15.253,
+    "p95_latency_ms": 10142.102,
+    "peak_vram_mb": 1774.63,
+    "device_used": "cuda:0"
+  },
+  "fairness_summary": {},
+  "limitations": [
+    "Self-hosted open-weight/ML model validated on pinned holdout distribution only.",
+    "Monitor Stage 7 drift telemetry and capture human edits through the Closed-Loop Flywheel."
+  ],
+  "hardware_profile": {
+    "os": "Linux",
+    "os_release": "6.18.33.2-microsoft-standard-WSL2",
+    "machine": "x86_64",
+    "python_version": "3.12.8",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA RTX PRO 1000 Blackwell Generation Laptop GPU",
+    "gpu_vram_mb": 8150.6,
+    "torch_version": "2.11.0+cu128"
+  },
+  "created_at": "2026-12-27T11:54:24.602830Z"
+}

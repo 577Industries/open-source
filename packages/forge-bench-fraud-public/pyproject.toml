@@ -1,0 +1,17 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "forge-bench-fraud-public"
+version = "1.0.0"
+description = "Open preregistered fraud-detection benchmark dataset adapters, protocol specification, and verifiable PQC leaderboard receipts (Apache-2.0)."
+license = { text = "Apache-2.0" }
+requires-python = ">=3.12"
+dependencies = [
+  "numpy>=1.26",
+  "pandas>=2.2",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/forge_bench_fraud_public"]

@@ -1,0 +1,131 @@
+{
+  "model_id": "fraud-forge_calibrated_ensemble",
+  "version": "1.0.0",
+  "run_id": "run_9cae5302d75d",
+  "track": "tabular_fraud",
+  "base_model": {
+    "model_id": "forge_calibrated_ensemble",
+    "family": "lightgbm+xgboost+pytorch_mlp+pytorch_graphsage",
+    "revision": "pinned-local",
+    "weight_sha256": "9b5777186c0925a6b84a1d2595c10051bd81f066e9f6b09863f4168f8373ed22",
+    "license": "Apache-2.0",
+    "parameter_count_hint": "",
+    "local_path": null
+  },
+  "dataset_fingerprint": "9b5777186c0925a6b84a1d2595c10051bd81f066e9f6b09863f4168f8373ed22",
+  "intended_use": "Forge Calibrated Hybrid Ensemble (GBDT + MLP + GNN)",
+  "metrics": {
+    "pr_auc": 0.85423,
+    "roc_auc": 0.93419,
+    "recall_at_1pct_fpr": 0.0,
+    "recall_at_0_5pct_fpr": 0.0,
+    "f1": 0.85845,
+    "brier_score": 0.05535,
+    "precision": 0.83186,
+    "recall": 0.88679,
+    "fpr_at_threshold": 0.05672,
+    "threshold": 0.05,
+    "tp": 94,
+    "fp": 19,
+    "tn": 316,
+    "fn": 12,
+    "dollar_loss_prevented": 52604.43,
+    "net_dollar_saved": 52129.43,
+    "fairness_disparity": 0.0905,
+    "fairness_slices": {
+      "F": {
+        "count": 197.0,
+        "fpr": 0.1067,
+        "tpr": 0.8298
+      },
+      "M": {
+        "count": 244.0,
+        "fpr": 0.0162,
+        "tpr": 0.9322
+      }
+    },
+    "top_flagged_example_reasons": [
+      {
+        "feature": "entity_tx_count",
+        "value": 1.0,
+        "z_score": -1.126,
+        "importance": 0.4032,
+        "contribution": -0.4541,
+        "direction": "decreases_risk"
+      },
+      {
+        "feature": "hour_of_day",
+        "value": 23.0,
+        "z_score": 1.418,
+        "importance": 0.1083,
+        "contribution": 0.1535,
+        "direction": "increases_risk"
+      },
+      {
+        "feature": "category_code",
+        "value": 0.0,
+        "z_score": -1.622,
+        "importance": 0.0555,
+        "contribution": -0.09,
+        "direction": "decreases_risk"
+      },
+      {
+        "feature": "device_shared_entities",
+        "value": 1.0,
+        "z_score": -1.602,
+        "importance": 0.0355,
+        "contribution": -0.0569,
+        "direction": "decreases_risk"
+      },
+      {
+        "feature": "log_amount",
+        "value": 4.5335,
+        "z_score": 0.552,
+        "importance": 0.0765,
+        "contribution": 0.0422,
+        "direction": "increases_risk"
+      }
+    ]
+  },
+  "benchmark_summary": {
+    "candidate_pr_auc": 0.85423,
+    "rule_baseline_pr_auc": 0.25358,
+    "gain_over_baseline": 0.60065,
+    "candidate_recall_at_1pct_fpr": 0.0,
+    "rule_baseline_recall_at_1pct_fpr": 0.0,
+    "candidate_fpr": 0.05672,
+    "rule_baseline_fpr": 0.15821,
+    "p50_latency_ms": 7.766,
+    "p95_latency_ms": 11.354,
+    "p99_latency_ms": 25.331,
+    "claims_per_second": 36821.3,
+    "peak_vram_mb": 162.56
+  },
+  "fairness_summary": {
+    "F": {
+      "count": 197.0,
+      "fpr": 0.1067,
+      "tpr": 0.8298
+    },
+    "M": {
+      "count": 244.0,
+      "fpr": 0.0162,
+      "tpr": 0.9322
+    }
+  },
+  "limitations": [
+    "Self-hosted open-weight/ML model validated on pinned holdout distribution only.",
+    "Monitor Stage 7 drift telemetry and capture human edits through the Closed-Loop Flywheel."
+  ],
+  "hardware_profile": {
+    "os": "Linux",
+    "os_release": "6.18.33.2-microsoft-standard-WSL2",
+    "machine": "x86_64",
+    "python_version": "3.12.8",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA RTX PRO 1000 Blackwell Generation Laptop GPU",
+    "gpu_vram_mb": 8150.6,
+    "torch_version": "2.11.0+cu128"
+  },
+  "created_at": "2026-12-27T11:53:16.684917Z"
+}

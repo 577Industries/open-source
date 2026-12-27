@@ -1,0 +1,574 @@
+{
+  "run_id": "run_9cae5302d75d",
+  "pipeline_spec": {
+    "pipeline_id": "bench-fraud-forge_calibrated_ensemble",
+    "name": "Forge Calibrated Hybrid Ensemble (GBDT + MLP + GNN)",
+    "track": "tabular_fraud",
+    "dataset_id": "ds_public-credit_card-n6000_9b577718",
+    "dataset_fingerprint": "9b5777186c0925a6b84a1d2595c10051bd81f066e9f6b09863f4168f8373ed22",
+    "base_model": {
+      "model_id": "forge_calibrated_ensemble",
+      "family": "lightgbm+xgboost+pytorch_mlp+pytorch_graphsage",
+      "revision": "pinned-local",
+      "weight_sha256": "9b5777186c0925a6b84a1d2595c10051bd81f066e9f6b09863f4168f8373ed22",
+      "license": "Apache-2.0",
+      "parameter_count_hint": "",
+      "local_path": null
+    },
+    "compute_backend": "local",
+    "seed": 42,
+    "stage_configs": {
+      "training": {
+        "families": [
+          "lightgbm",
+          "xgboost",
+          "pytorch_mlp",
+          "pytorch_graphsage"
+        ],
+        "n_estimators": 100,
+        "max_depth": 6,
+        "epochs": 18,
+        "gnn_epochs": 24
+      },
+      "aggregation": {
+        "calibrate": true
+      }
+    },
+    "validation_policy": {
+      "min_primary_metric": 0.25,
+      "primary_metric_name": "pr_auc",
+      "min_gain_over_baseline": -0.05,
+      "max_fpr_at_threshold": 0.05,
+      "max_fairness_disparity": 0.25,
+      "max_p95_latency_ms": 150.0,
+      "max_peak_vram_mb": 7800.0,
+      "require_zero_leakage": true,
+      "require_human_approval": true,
+      "opa_policy_path": null
+    },
+    "deployment_config": {
+      "model_id": "fraud-forge_calibrated_ensemble",
+      "version": "1.0.0"
+    },
+    "tags": [
+      "bench-fraud",
+      "forge_calibrated_ensemble",
+      "prereg-forge-bench-fraud-v1-s42"
+    ]
+  },
+  "pipeline_spec_sha256": "3fd9a90cbc81408379fd244dbb391138364a9763072eeb5f62bf18334ebe19ac",
+  "git_commit": "0aa0c50",
+  "env_lock_sha256": "9eda299e667ea19079af653593dd239f4e7dd2c67fcc0c691335fc6d5632794d",
+  "hardware_fingerprint": {
+    "os": "Linux",
+    "os_release": "6.18.33.2-microsoft-standard-WSL2",
+    "machine": "x86_64",
+    "python_version": "3.12.8",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA RTX PRO 1000 Blackwell Generation Laptop GPU",
+    "gpu_vram_mb": 8150.6,
+    "torch_version": "2.11.0+cu128"
+  },
+  "status": "blocked",
+  "stages": {
+    "data_prep": {
+      "stage": "data_prep",
+      "status": "passed",
+      "started_at": "2026-12-27T11:53:15.638719Z",
+      "completed_at": "2026-12-27T11:53:15.638723Z",
+      "duration_seconds": 0.0624,
+      "input_hash": "971aba8ec8ca28e5c72dbb766d5ab8c0f1ed8c09a8f961d5becb208d8d904d75",
+      "output_hash": "8038752da22769ad718a394db7895b091e59a7c4b77e1c3da63a88e739d9a06b",
+      "metrics": {
+        "train_rows": 1997,
+        "val_rows": 232,
+        "test_rows": 441,
+        "feature_count": 9,
+        "features": [
+          "6006",
+          "amount",
+          "category_code",
+          "device_shared_entities",
+          "entity_tx_count",
+          "geo_distance_km",
+          "hour_of_day",
+          "log_amount",
+          "log_city_pop"
+        ],
+        "leakage_passed": true,
+        "leakage_issues": []
+      },
+      "artifacts": [],
+      "gate_checks": [
+        {
+          "name": "zero_leakage",
+          "passed": true,
+          "observed": true,
+          "threshold": true,
+          "message": "ok"
+        }
+      ],
+      "notes": [],
+      "error": null
+    },
+    "training": {
+      "stage": "training",
+      "status": "passed",
+      "started_at": "2026-12-27T11:53:16.174015Z",
+      "completed_at": "2026-12-27T11:53:16.174019Z",
+      "duration_seconds": 0.5255,
+      "input_hash": "8038752da22769ad718a394db7895b091e59a7c4b77e1c3da63a88e739d9a06b",
+      "output_hash": "9396422546da4439718e95eb4b1472fb97254e3c1fe142f2cf9fa48cdc9537c2",
+      "metrics": {
+        "families": [
+          "lightgbm",
+          "xgboost",
+          "pytorch_mlp",
+          "pytorch_graphsage"
+        ],
+        "val_pr_auc_by_family": {
+          "lightgbm": 1.0,
+          "xgboost": 1.0,
+          "pytorch_mlp": 0.99911,
+          "pytorch_graphsage": 0.99819
+        },
+        "devices_used": {
+          "lightgbm": "cpu",
+          "xgboost": "cpu",
+          "pytorch_mlp": "cuda:0",
+          "pytorch_graphsage": "cuda:0"
+        },
+        "peak_vram_mb": 162.56,
+        "compute_backend": "local",
+        "compute_plan_sha256": "6cb978bdd1d384774fa3a83a7115acf7984ec2eaffaf379d207e9ac67e05aade"
+      },
+      "artifacts": [],
+      "gate_checks": [],
+      "notes": [],
+      "error": null
+    },
+    "aggregation": {
+      "stage": "aggregation",
+      "status": "passed",
+      "started_at": "2026-12-27T11:53:16.202768Z",
+      "completed_at": "2026-12-27T11:53:16.202773Z",
+      "duration_seconds": 0.0205,
+      "input_hash": "9396422546da4439718e95eb4b1472fb97254e3c1fe142f2cf9fa48cdc9537c2",
+      "output_hash": "51ad723417b4f0ae20b9c76d70c0c791f0ef06ca9e6af045d0788d76ef09fa66",
+      "metrics": {
+        "ensemble_weights": {
+          "lightgbm": 0.250338,
+          "xgboost": 0.250338,
+          "pytorch_mlp": 0.249892,
+          "pytorch_graphsage": 0.249432
+        },
+        "calibrated": true,
+        "threshold": 0.05,
+        "candidate_artifact_sha256": "6abed14d08b29013295de2e82500b0e1de7fb070c1b3855ca1995062b6e9aca0",
+        "onnx_exported": true
+      },
+      "artifacts": [
+        {
+          "name": "bench-fraud-forge_calibrated_ensemble-candidate.forgebundle",
+          "kind": "fraud_ensemble_bundle",
+          "path": ".forge-runtime/cas/objects/6a/6abed14d08b29013295de2e82500b0e1de7fb070c1b3855ca1995062b6e9aca0",
+          "sha256": "6abed14d08b29013295de2e82500b0e1de7fb070c1b3855ca1995062b6e9aca0",
+          "size_bytes": 570492,
+          "metadata": {
+            "families": [
+              "lightgbm",
+              "xgboost",
+              "pytorch_mlp",
+              "pytorch_graphsage"
+            ],
+            "calibrated": true
+          }
+        },
+        {
+          "name": "bench-fraud-forge_calibrated_ensemble.onnx",
+          "kind": "onnx_model",
+          "path": ".forge-runtime/cas/objects/80/8040f581ca58975c338d3c5b83682cb354002e6191f018d3e63942c431b406f2",
+          "sha256": "8040f581ca58975c338d3c5b83682cb354002e6191f018d3e63942c431b406f2",
+          "size_bytes": 23353,
+          "metadata": {}
+        }
+      ],
+      "gate_checks": [],
+      "notes": [],
+      "error": null
+    },
+    "evaluation": {
+      "stage": "evaluation",
+      "status": "passed",
+      "started_at": "2026-12-27T11:53:16.232042Z",
+      "completed_at": "2026-12-27T11:53:16.232047Z",
+      "duration_seconds": 0.0195,
+      "input_hash": "51ad723417b4f0ae20b9c76d70c0c791f0ef06ca9e6af045d0788d76ef09fa66",
+      "output_hash": "c4f3e19e4fc7b675e20322308dbdd83ba6f06f86df486c25e3ff735439d50ff1",
+      "metrics": {
+        "pr_auc": 0.85423,
+        "roc_auc": 0.93419,
+        "recall_at_1pct_fpr": 0.0,
+        "recall_at_0_5pct_fpr": 0.0,
+        "f1": 0.85845,
+        "brier_score": 0.05535,
+        "precision": 0.83186,
+        "recall": 0.88679,
+        "fpr_at_threshold": 0.05672,
+        "threshold": 0.05,
+        "tp": 94,
+        "fp": 19,
+        "tn": 316,
+        "fn": 12,
+        "dollar_loss_prevented": 52604.43,
+        "net_dollar_saved": 52129.43,
+        "fairness_disparity": 0.0905,
+        "fairness_slices": {
+          "F": {
+            "count": 197.0,
+            "fpr": 0.1067,
+            "tpr": 0.8298
+          },
+          "M": {
+            "count": 244.0,
+            "fpr": 0.0162,
+            "tpr": 0.9322
+          }
+        },
+        "top_flagged_example_reasons": [
+          {
+            "feature": "entity_tx_count",
+            "value": 1.0,
+            "z_score": -1.126,
+            "importance": 0.4032,
+            "contribution": -0.4541,
+            "direction": "decreases_risk"
+          },
+          {
+            "feature": "hour_of_day",
+            "value": 23.0,
+            "z_score": 1.418,
+            "importance": 0.1083,
+            "contribution": 0.1535,
+            "direction": "increases_risk"
+          },
+          {
+            "feature": "category_code",
+            "value": 0.0,
+            "z_score": -1.622,
+            "importance": 0.0555,
+            "contribution": -0.09,
+            "direction": "decreases_risk"
+          },
+          {
+            "feature": "device_shared_entities",
+            "value": 1.0,
+            "z_score": -1.602,
+            "importance": 0.0355,
+            "contribution": -0.0569,
+            "direction": "decreases_risk"
+          },
+          {
+            "feature": "log_amount",
+            "value": 4.5335,
+            "z_score": 0.552,
+            "importance": 0.0765,
+            "contribution": 0.0422,
+            "direction": "increases_risk"
+          }
+        ]
+      },
+      "artifacts": [
+        {
+          "name": "evaluation_report.json",
+          "kind": "evaluation_report",
+          "path": ".forge-runtime/cas/objects/c4/c4f3e19e4fc7b675e20322308dbdd83ba6f06f86df486c25e3ff735439d50ff1",
+          "sha256": "c4f3e19e4fc7b675e20322308dbdd83ba6f06f86df486c25e3ff735439d50ff1",
+          "size_bytes": 1119,
+          "metadata": {}
+        }
+      ],
+      "gate_checks": [],
+      "notes": [],
+      "error": null
+    },
+    "benchmarking": {
+      "stage": "benchmarking",
+      "status": "passed",
+      "started_at": "2026-12-27T11:53:16.612132Z",
+      "completed_at": "2026-12-27T11:53:16.612137Z",
+      "duration_seconds": 0.3705,
+      "input_hash": "c4f3e19e4fc7b675e20322308dbdd83ba6f06f86df486c25e3ff735439d50ff1",
+      "output_hash": "322f3f411dfad25c583c5d39097ad98112c7c869a4499ebd4afc3cb7382c72de",
+      "metrics": {
+        "candidate_pr_auc": 0.85423,
+        "rule_baseline_pr_auc": 0.25358,
+        "gain_over_baseline": 0.60065,
+        "candidate_recall_at_1pct_fpr": 0.0,
+        "rule_baseline_recall_at_1pct_fpr": 0.0,
+        "candidate_fpr": 0.05672,
+        "rule_baseline_fpr": 0.15821,
+        "p50_latency_ms": 7.766,
+        "p95_latency_ms": 11.354,
+        "p99_latency_ms": 25.331,
+        "claims_per_second": 36821.3,
+        "peak_vram_mb": 162.56
+      },
+      "artifacts": [
+        {
+          "name": "benchmark_report.json",
+          "kind": "benchmark_report",
+          "path": ".forge-runtime/cas/objects/32/322f3f411dfad25c583c5d39097ad98112c7c869a4499ebd4afc3cb7382c72de",
+          "sha256": "322f3f411dfad25c583c5d39097ad98112c7c869a4499ebd4afc3cb7382c72de",
+          "size_bytes": 335,
+          "metadata": {}
+        }
+      ],
+      "gate_checks": [],
+      "notes": [],
+      "error": null
+    },
+    "validation": {
+      "stage": "validation",
+      "status": "blocked",
+      "started_at": "2026-12-27T11:53:16.737820Z",
+      "completed_at": "2026-12-27T11:53:16.737821Z",
+      "duration_seconds": 0.1149,
+      "input_hash": "322f3f411dfad25c583c5d39097ad98112c7c869a4499ebd4afc3cb7382c72de",
+      "output_hash": "0664b197144262a315ec186a07e6d780df127b8255c79a1c4e87ef716da0d2c5",
+      "metrics": {
+        "policy_engine": "opa_rego_v1",
+        "policy_sha256": "806a056606880d03bb81adc8cde6cabf7cf43d73781e56992e518a452b16acc2",
+        "decision_sha256": "0664b197144262a315ec186a07e6d780df127b8255c79a1c4e87ef716da0d2c5",
+        "allowed": false,
+        "violations": [
+          "FPR 0.0567 exceeds ceiling 0.0500"
+        ],
+        "release_manifest_id": "rel_5f25e768640b",
+        "merkle_root": "e29b10356239c9477cc2c64b55328c51eed8f0d2e501320aee978e5e893fe31b",
+        "merkle_leaf_index": 165,
+        "pqc_signed_mldsa65": true,
+        "human_signature_verified": false
+      },
+      "artifacts": [],
+      "gate_checks": [
+        {
+          "name": "zero_leakage",
+          "passed": true,
+          "observed": true,
+          "threshold": true,
+          "message": "ok"
+        },
+        {
+          "name": "min_primary_metric",
+          "passed": true,
+          "observed": 0.85423,
+          "threshold": 0.25,
+          "message": "ok"
+        },
+        {
+          "name": "min_gain_over_baseline",
+          "passed": true,
+          "observed": 0.60065,
+          "threshold": -0.05,
+          "message": "ok"
+        },
+        {
+          "name": "max_fpr_at_threshold",
+          "passed": false,
+          "observed": 0.05672,
+          "threshold": 0.05,
+          "message": "FPR 0.0567 exceeds ceiling 0.0500"
+        },
+        {
+          "name": "max_fairness_disparity",
+          "passed": true,
+          "observed": 0.0905,
+          "threshold": 0.25,
+          "message": "ok"
+        },
+        {
+          "name": "max_p95_latency_ms",
+          "passed": true,
+          "observed": 11.354,
+          "threshold": 150.0,
+          "message": "ok"
+        },
+        {
+          "name": "max_peak_vram_mb",
+          "passed": true,
+          "observed": 162.56,
+          "threshold": 7800.0,
+          "message": "ok"
+        },
+        {
+          "name": "human_approval",
+          "passed": true,
+          "observed": true,
+          "threshold": true,
+          "message": "ok"
+        }
+      ],
+      "notes": [],
+      "error": "FPR 0.0567 exceeds ceiling 0.0500"
+    }
+  },
+  "candidate_artifact_sha256": "6abed14d08b29013295de2e82500b0e1de7fb070c1b3855ca1995062b6e9aca0",
+  "model_card": {
+    "model_id": "fraud-forge_calibrated_ensemble",
+    "version": "1.0.0",
+    "run_id": "run_9cae5302d75d",
+    "track": "tabular_fraud",
+    "base_model": {
+      "model_id": "forge_calibrated_ensemble",
+      "family": "lightgbm+xgboost+pytorch_mlp+pytorch_graphsage",
+      "revision": "pinned-local",
+      "weight_sha256": "9b5777186c0925a6b84a1d2595c10051bd81f066e9f6b09863f4168f8373ed22",
+      "license": "Apache-2.0",
+      "parameter_count_hint": "",
+      "local_path": null
+    },
+    "dataset_fingerprint": "9b5777186c0925a6b84a1d2595c10051bd81f066e9f6b09863f4168f8373ed22",
+    "intended_use": "Forge Calibrated Hybrid Ensemble (GBDT + MLP + GNN)",
+    "metrics": {
+      "pr_auc": 0.85423,
+      "roc_auc": 0.93419,
+      "recall_at_1pct_fpr": 0.0,
+      "recall_at_0_5pct_fpr": 0.0,
+      "f1": 0.85845,
+      "brier_score": 0.05535,
+      "precision": 0.83186,
+      "recall": 0.88679,
+      "fpr_at_threshold": 0.05672,
+      "threshold": 0.05,
+      "tp": 94,
+      "fp": 19,
+      "tn": 316,
+      "fn": 12,
+      "dollar_loss_prevented": 52604.43,
+      "net_dollar_saved": 52129.43,
+      "fairness_disparity": 0.0905,
+      "fairness_slices": {
+        "F": {
+          "count": 197.0,
+          "fpr": 0.1067,
+          "tpr": 0.8298
+        },
+        "M": {
+          "count": 244.0,
+          "fpr": 0.0162,
+          "tpr": 0.9322
+        }
+      },
+      "top_flagged_example_reasons": [
+        {
+          "feature": "entity_tx_count",
+          "value": 1.0,
+          "z_score": -1.126,
+          "importance": 0.4032,
+          "contribution": -0.4541,
+          "direction": "decreases_risk"
+        },
+        {
+          "feature": "hour_of_day",
+          "value": 23.0,
+          "z_score": 1.418,
+          "importance": 0.1083,
+          "contribution": 0.1535,
+          "direction": "increases_risk"
+        },
+        {
+          "feature": "category_code",
+          "value": 0.0,
+          "z_score": -1.622,
+          "importance": 0.0555,
+          "contribution": -0.09,
+          "direction": "decreases_risk"
+        },
+        {
+          "feature": "device_shared_entities",
+          "value": 1.0,
+          "z_score": -1.602,
+          "importance": 0.0355,
+          "contribution": -0.0569,
+          "direction": "decreases_risk"
+        },
+        {
+          "feature": "log_amount",
+          "value": 4.5335,
+          "z_score": 0.552,
+          "importance": 0.0765,
+          "contribution": 0.0422,
+          "direction": "increases_risk"
+        }
+      ]
+    },
+    "benchmark_summary": {
+      "candidate_pr_auc": 0.85423,
+      "rule_baseline_pr_auc": 0.25358,
+      "gain_over_baseline": 0.60065,
+      "candidate_recall_at_1pct_fpr": 0.0,
+      "rule_baseline_recall_at_1pct_fpr": 0.0,
+      "candidate_fpr": 0.05672,
+      "rule_baseline_fpr": 0.15821,
+      "p50_latency_ms": 7.766,
+      "p95_latency_ms": 11.354,
+      "p99_latency_ms": 25.331,
+      "claims_per_second": 36821.3,
+      "peak_vram_mb": 162.56
+    },
+    "fairness_summary": {
+      "F": {
+        "count": 197.0,
+        "fpr": 0.1067,
+        "tpr": 0.8298
+      },
+      "M": {
+        "count": 244.0,
+        "fpr": 0.0162,
+        "tpr": 0.9322
+      }
+    },
+    "limitations": [
+      "Self-hosted open-weight/ML model validated on pinned holdout distribution only.",
+      "Monitor Stage 7 drift telemetry and capture human edits through the Closed-Loop Flywheel."
+    ],
+    "hardware_profile": {
+      "os": "Linux",
+      "os_release": "6.18.33.2-microsoft-standard-WSL2",
+      "machine": "x86_64",
+      "python_version": "3.12.8",
+      "cuda_available": true,
+      "gpu_name": "NVIDIA RTX PRO 1000 Blackwell Generation Laptop GPU",
+      "gpu_vram_mb": 8150.6,
+      "torch_version": "2.11.0+cu128"
+    },
+    "created_at": "2026-12-27T11:53:16.684917Z"
+  },
+  "release_manifest": {
+    "manifest_id": "rel_5f25e768640b",
+    "run_id": "run_9cae5302d75d",
+    "model_id": "fraud-forge_calibrated_ensemble",
+    "version": "1.0.0",
+    "candidate_artifact_sha256": "6abed14d08b29013295de2e82500b0e1de7fb070c1b3855ca1995062b6e9aca0",
+    "dataset_fingerprint": "9b5777186c0925a6b84a1d2595c10051bd81f066e9f6b09863f4168f8373ed22",
+    "base_model_sha256": "9b5777186c0925a6b84a1d2595c10051bd81f066e9f6b09863f4168f8373ed22",
+    "pipeline_spec_sha256": "3fd9a90cbc81408379fd244dbb391138364a9763072eeb5f62bf18334ebe19ac",
+    "sbom_sha256": "fb5acbd9949bdf9d9c37f4d9849fd3eaadcb1ab4a1808262182ca17dcf0a21e5",
+    "validation_passed": false,
+    "policy_decision_hash": "0664b197144262a315ec186a07e6d780df127b8255c79a1c4e87ef716da0d2c5",
+    "human_approver": "Thomas G. Waweru",
+    "human_approved_at": "2026-12-27T11:53:16.732110Z",
+    "human_signature": null,
+    "merkle_leaf_index": 165,
+    "merkle_root": "e29b10356239c9477cc2c64b55328c51eed8f0d2e501320aee978e5e893fe31b",
+    "signature_ed25519": "r7ojX9nS5ScqGUchRsUxpI923StgnfJPkIKUcRs8YC/fOE7RPqNdhV+HyJvvOaNIkjy10FcsKvbobL2riUeaBg==",
+    "signer_key_id": "ae184a16c5a252e6",
+    "signature_mldsa65": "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",
+    "signer_mldsa65_key_id": "mldsa65-2e7e2da7386ca15f",
+    "created_at": "2026-12-27T11:53:16.737795Z"
+  },
+  "parent_run_id": null,
+  "created_at": "2026-12-27T11:53:15.567369Z",
+  "updated_at": "2026-12-27T11:53:16.744810Z"
+}

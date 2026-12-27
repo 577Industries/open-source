@@ -1,0 +1,61 @@
+{
+  "dataset_id": "ds_public-credit_card-n6000_9b577718",
+  "version": "1.0.0",
+  "name": "public-credit_card-n6000-s42",
+  "domain": "fraud_benchmark",
+  "license": "CC0 / ODbL-1.0 Public Benchmark",
+  "description": "Public Credit Card Fraud Benchmark (Sparkov / ULB) (protocol=952f9f8f3ed2d9f7)",
+  "fingerprint_sha256": "9b5777186c0925a6b84a1d2595c10051bd81f066e9f6b09863f4168f8373ed22",
+  "row_count": 6000,
+  "column_count": 12,
+  "columns": {
+    "claim_id": "str",
+    "entity_id": "str",
+    "device_id": "str",
+    "event_day": "int64",
+    "amount": "float64",
+    "subgroup": "str",
+    "geo_distance_km": "float64",
+    "log_city_pop": "float64",
+    "category_code": "float64",
+    "hour_of_day": "float64",
+    "6006": "float64",
+    "is_fraud": "int64"
+  },
+  "label_column": "is_fraud",
+  "label_balance": {
+    "0": 0.884667,
+    "1": 0.115333
+  },
+  "sensitivity_tier": "public",
+  "allow_training": true,
+  "allow_eval": true,
+  "allow_agent_rag": true,
+  "pii_redacted": true,
+  "redaction_receipt": {
+    "scanned_cells": 18000,
+    "total_redactions": 0,
+    "findings": [],
+    "policy_version": "1.0.0",
+    "created_at": "2026-12-27T11:52:19.489956Z"
+  },
+  "split_manifest": {
+    "strategy": "temporal_entity",
+    "seed": 42,
+    "train_count": 1997,
+    "val_count": 232,
+    "test_count": 441,
+    "train_sha256": "2b9167be0d7f03049cb3fc83dd0f529116594ecc52936c837ddb81d53e8782ae",
+    "val_sha256": "9a1acf2d1d33804633095d206e0d9d377536f53fb0bceaec43f9e18fd22782ca",
+    "test_sha256": "e041533dee548fb91de85642cc45b185c26c8a80b388d5ec22320842156f1c76",
+    "entity_column": "entity_id",
+    "time_column": "event_day",
+    "leakage_checked": true,
+    "leakage_passed": true,
+    "leakage_details": []
+  },
+  "source_uri": "in-memory",
+  "storage_path": ".forge-runtime/datasets/9b5777186c0925a6b84a1d2595c10051bd81f066e9f6b09863f4168f8373ed22",
+  "embedding_model": "BAAI/bge-small-en-v1.5@cuda",
+  "created_at": "2026-12-27T11:52:19.755540Z"
+}

@@ -1,0 +1,17 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "forge-contracts"
+version = "1.5.0"
+description = "Canonical schemas, deterministic hashing, and JSON Schema contracts for the 577i Forge Suite."
+license = { text = "Apache-2.0" }
+requires-python = ">=3.12"
+dependencies = [
+  "pydantic>=2.10",
+  "pyyaml>=6.0.2",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/forge_contracts"]

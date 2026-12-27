@@ -1,0 +1,8 @@
+model_key,model_name,run_id,pr_auc,roc_auc,recall_at_1pct_fpr,recall_at_0_5pct_fpr,fpr_at_threshold,net_dollar_saved,fairness_disparity,p95_latency_ms,peak_vram_mb,validation_status
+lightgbm,LightGBM GBDT,run_4c79b9c34489,0.90787,0.97121,0.0,0.0,0.05672,52477.19,0.0784,3.044,0.0,blocked
+xgboost,XGBoost Hist GBDT,run_7fa73f72c774,0.87131,0.94182,0.0,0.0,0.03881,52288.6,0.0505,3.053,0.0,blocked
+forge_calibrated_ensemble,Forge Calibrated Hybrid Ensemble (GBDT + MLP + GNN),run_9cae5302d75d,0.85423,0.93419,0.0,0.0,0.05672,52129.43,0.0905,11.354,162.56,blocked
+pytorch_mlp,PyTorch Tabular MLP (CUDA),run_eb40e66ea010,0.7957,0.93895,0.0,0.0,0.09851,52850.05,0.0148,5.529,145.16,blocked
+pytorch_graphsage,PyTorch GraphSAGE Ring GNN (CUDA),run_3a1f18a450b4,0.74638,0.9168,0.0,0.0,0.08955,52326.3,0.0431,2.764,162.56,blocked
+logreg,Logistic Regression (Baseline),run_b048cf7f1d96,0.72755,0.8951,0.0,0.0,0.0806,52878.25,0.0472,3.306,0.0,blocked
+rule_heuristic,Rule-Based Heuristic Baseline,baseline_rules,0.25358,0.53848,0.0,0.0,0.15821,4570.05,0.045,0.05,0.0,baseline

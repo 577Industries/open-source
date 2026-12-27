@@ -1,37 +1,54 @@
 # 577 Industries — Open Source
 
-Canonical public monorepo for **577 Industries Inc.** open-source packages, reference implementations, standards specifications, and reproducible research artifacts.
+Canonical public monorepo for **577 Industries Inc.** Apache-2.0 open-core specifications, independent offline verification tools, reproducible benchmarks, agent libraries, and archived research artifacts.
+
+> **Open-Core IP Boundary:** Core commercial engines (**Forge OS** training/flywheel/broker platform, **Forge Kinetic** robotics & CBF embodied autonomy suite, **Forge Evolve** modernization/Oracle/CAD redaction studio, and **Forge Qubit** PQC migration, GPU QUBO optimization, and quantum sensing SDK) are proprietary commercial software of 577 Industries Inc. This public repository publishes the open specifications, independent offline verifiers, benchmarks, and foundational libraries that let auditors, developers, and researchers verify 577i outputs without requiring access to proprietary internals.
 
 ---
 
-## Repository Structure
+## Core Open-Core Packages (`packages/`)
 
-### `packages/` — Core Open-Source Libraries
+| Package | License | Purpose |
+|---|---|---|
+| [`packages/forge-verify/`](packages/forge-verify/) | Apache-2.0 | **Standalone Zero-Trust Offline PQC Passport Verifier (`forge-verify`):** Verifies dual classical + post-quantum signatures (`Ed25519` + NIST FIPS 204 `ML-DSA-65`), RFC 9162 Merkle proofs, weight digests, and audit chains across all four 577i Passport formats (`forge_os_model`, `forge_kinetic_mission`, `forge_evolve_modernization`, `forge_qubit_pqc`). Depends only on `cryptography`. |
+| [`packages/forge-contracts/`](packages/forge-contracts/) | Apache-2.0 | **Canonical Schemas & Deterministic Hashing (`forge-contracts`):** Shared Pydantic v2 schemas, canonical JSON serialization, and envelope definitions for the Forge Suite. |
+| [`packages/forge-bench-fraud-public/`](packages/forge-bench-fraud-public/) | Apache-2.0 | **Open Preregistered Fraud Benchmark & Verifiable Receipts:** Preregistered temporal/entity anti-leakage benchmark protocol, public dataset adapters (BAF, Credit Card Fraud, Elliptic++, PaySim), measured RTX PRO 1000 Blackwell leaderboard, SHA-256 manifest, and signed PQC Model Passports verifiable offline with `forge-verify`. |
+| [`packages/forge-os-libs/`](packages/forge-os-libs/) | Apache-2.0 | **Five TypeScript Agent-Infrastructure Libraries:** `@577-industries/agent-memory`, `@577-industries/model-router`, `@577-industries/tool-guardrails`, `@577-industries/workflow-dag`, and `@577-industries/hashchain-audit`. |
 
-| Path | Description |
-|---|---|
-| [`packages/forge-os-libs/`](packages/forge-os-libs/) | The five FORGE OS open-source TypeScript libraries, published independently to npm: `@577-industries/agent-memory`, `@577-industries/model-router`, `@577-industries/tool-guardrails`, `@577-industries/workflow-dag` and `@577-industries/hashchain-audit`. |
+---
 
-### `programs/` — Research Programs & Reference Implementations
+## The Four-Product Commercial Forge Suite
+
+| Product | Commercial Capability | Public Open-Core Interface |
+|---|---|---|
+| **Forge OS** | Self-hosted sovereign AI model-ownership platform (QLoRA/DPO, Track C embodied CUDA training, distillation, Closed-Loop Flywheel, ABAC `pgvector` RLS, Capability Credential Broker, WebAuthn approvals, Suite Federation Hub) | `forge-verify`, `forge-contracts`, `forge-bench-fraud-public`, `forge-os-libs` |
+| **Forge Kinetic** | Multi-platform robotics & embodied autonomy suite (universal URDF/Pinocchio registry, certified Cartesian/BiRRT* planning, TAMP manipulation, Hybrid A*/MPPI fleet coordination, MuJoCo twin, CBF mathematical safety shield, ROS 2) | `forge_kinetic_mission` Passport verification via `forge-verify` |
+| **Forge Evolve** | Oracle-verified legacy code modernization, PQC migration, ASME Y14.5 GD&T parsing, and watertight CAD redaction studio | `forge_evolve_modernization` Passport verification via `forge-verify` + archived C#/.NET TMPC harness in `programs/evolve/forge-evolve-tmpc/` |
+| **Forge Qubit** | Post-Quantum Cryptography (NIST FIPS 203/204) CBOM & interop lab, GPU-accelerated Discrete Simulated Bifurcation QUBO optimizer, OpenQASM 3.0 QAOA compiler, and quantum sensing SDK | `forge_qubit_pqc` Passport verification via `forge-verify` + archived synthetic twin in `programs/qbit/forge-qbit-qsparx/` |
+
+---
+
+## Archived Research Reference Implementations (`programs/`)
 
 | Program | Path | Contents |
 |---|---|---|
-| **Evolve** | [`programs/evolve/`](programs/evolve/) | `forge-evolve` (modernization engine core; the public code is a Python surrogate), `forge-evolve-tmpc` (the Evolve reference for a Theater Mission Planning Center (TMPC) modernization on a synthetic C#/.NET surrogate; see its `ERRATUM.md`), `forge-evolve-tdp` (technical data package modernization design study), and `forge-evolve-reference` (combined Evolve and Kinetic TDP and robotic-path design study, superseded). |
-| **Kinetic** | [`programs/kinetic/`](programs/kinetic/) | `forge-kinetic` (physical autonomy and robotic task execution core; the public code is a placeholder) and `forge-kinetic-mbd` (model-based definition to robot trajectory design study). |
-| **HELIOS** | [`programs/helios/`](programs/helios/) | `helios-program` (program folder: review packs, the pre-registration text and copies of the four artifacts), `helios-fusion-engine` (model-agnostic probabilistic fusion of space-weather model outputs), `helios-provenance-spec` (JSON Schema for feature-level provenance in heliophysics fusion systems), `helios-spaceweather-connectors` (Python adapters for NASA DONKI, CCMC SEP Scoreboards, NOAA SWPC, CDDIS GIMs, GOES and DSCOVR), and `gannon-storm-rtk-analysis` (retrospective RTK-GNSS positioning error analysis of the May 2024 Gannon G5 superstorm). |
-| **FORGE QBit** | [`programs/qbit/`](programs/qbit/) | `forge-qbit-qsparx` (a synthetic cryptographic mission twin for planning post-quantum migration: cryptographic inventory, prioritization and effect-free simulation on fictional data). |
-| **AEGIS** | [`programs/aegis/`](programs/aegis/) | `aegisgraph`, one project: graph-driven vulnerability discovery for secure messaging applications (engine, validator and schemas), with its sanitized review collection in [`aegisgraph/review-collection/`](programs/aegis/aegisgraph/review-collection/). |
-| **FORGE Intelligence** | [`programs/intelligence/`](programs/intelligence/) | `forge-intelligence` (an OSINT fusion console: a WebGL globe over public-domain intelligence feeds with a passive-first reconnaissance toolkit). |
-| **Counter-Swarm** | [`programs/counter-swarm/`](programs/counter-swarm/) | Unclassified synthetic surrogate benchmark data for decentralized counter-swarm target deduplication. |
-
-Status of the Evolve and Kinetic entries: forge-evolve, forge-evolve-reference, forge-evolve-tdp, forge-kinetic and forge-kinetic-mbd are generated design studies (2026-10-13), relabeled 2026-10-15; their numbers are not measurements. Measured implementations replace them in place.
-
-### `.github-org/` — Organization Profile & Brand Assets
-
-Organization-level profile metadata and public brand assets for [`github.com/577Industries`](https://github.com/577Industries).
+| **HELIOS** | [`programs/helios/`](programs/helios/) | Calibrated heliophysics space-weather fusion, provenance schema, 6 connectors, and May 2024 Gannon G5 RTK-GNSS retrospective. |
+| **Evolve (TMPC Reference)** | [`programs/evolve/forge-evolve-tmpc/`](programs/evolve/forge-evolve-tmpc/) | Runnable offline C#/.NET differential verification harness on a synthetic surrogate (see its `ERRATUM.md`). |
+| **QSPARX (Synthetic Twin)** | [`programs/qbit/forge-qbit-qsparx/`](programs/qbit/forge-qbit-qsparx/) | Deterministic synthetic PQC migration mission twin on fictional data. |
+| **AEGIS** | [`programs/aegis/aegisgraph/`](programs/aegis/aegisgraph/) | Graph-driven secure messaging assessment engine and sanitized review collection. |
+| **FORGE Intelligence** | [`programs/intelligence/forge-intelligence/`](programs/intelligence/forge-intelligence/) | OSINT fusion console over public-domain feeds. |
+| **Counter-Swarm** | [`programs/counter-swarm/`](programs/counter-swarm/) | Unclassified synthetic surrogate benchmark data. |
 
 ---
 
+## Verify a Signed Model Passport in 10 Seconds
+
+```bash
+cd packages/forge-verify
+python3 -m venv .venv && .venv/bin/pip install -e .
+.venv/bin/forge-verify ../forge-bench-fraud-public/passports/champion_fraud_model
+```
+
 ## License
 
-Unless otherwise noted in a subdirectory's `LICENSE` file (such as specific research data releases), code in this repository is licensed under the Apache License, Version 2.0 or MIT License as specified per package. See [`LICENSE`](LICENSE) for details.
+Apache License, Version 2.0 (see [`LICENSE`](LICENSE)) unless noted in a subdirectory's `LICENSE` file.

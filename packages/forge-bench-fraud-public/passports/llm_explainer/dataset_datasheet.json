@@ -1,0 +1,51 @@
+{
+  "dataset_id": "ds_forge-fraud-investigator_db35124e",
+  "version": "1.0.0",
+  "name": "forge-fraud-investigator-memos-v1",
+  "domain": "fraud_llm",
+  "license": "Apache-2.0",
+  "description": "",
+  "fingerprint_sha256": "db35124ef2fc06b8a2dbe3ff0ad7b7c35402e96c249e1d56279f87194af2158a",
+  "row_count": 18,
+  "column_count": 5,
+  "columns": {
+    "example_id": "str",
+    "prompt": "str",
+    "response": "str",
+    "chosen": "str",
+    "rejected": "str"
+  },
+  "label_column": null,
+  "label_balance": {},
+  "sensitivity_tier": "public",
+  "allow_training": true,
+  "allow_eval": true,
+  "allow_agent_rag": true,
+  "pii_redacted": true,
+  "redaction_receipt": {
+    "scanned_cells": 72,
+    "total_redactions": 0,
+    "findings": [],
+    "policy_version": "1.0.0",
+    "created_at": "2026-12-27T11:53:16.750789Z"
+  },
+  "split_manifest": {
+    "strategy": "stratified",
+    "seed": 42,
+    "train_count": 12,
+    "val_count": 3,
+    "test_count": 3,
+    "train_sha256": "9cbe82434b84bd88d0aa81c53ea3e1759f900496cff9d56f900b407be2ecef3b",
+    "val_sha256": "5f00946531315f70c85f3e78ef21160ca65684582a1b90d813340d459affa872",
+    "test_sha256": "926d468bae2866ea5c4b03050ced9d4e8c27cb00138e1a6d5ce10b81854e3ab5",
+    "entity_column": null,
+    "time_column": null,
+    "leakage_checked": true,
+    "leakage_passed": true,
+    "leakage_details": []
+  },
+  "source_uri": "in-memory",
+  "storage_path": ".forge-runtime/datasets/db35124ef2fc06b8a2dbe3ff0ad7b7c35402e96c249e1d56279f87194af2158a",
+  "embedding_model": "BAAI/bge-small-en-v1.5@cuda",
+  "created_at": "2026-12-27T11:53:16.761345Z"
+}

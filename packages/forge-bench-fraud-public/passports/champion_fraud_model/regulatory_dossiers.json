@@ -1,0 +1,385 @@
+{
+  "generated_at": "2026-12-27T11:54:24.699253+00:00",
+  "run_id": "run_9cae5302d75d",
+  "passport_id": "pass_ad0c13474d41",
+  "dossiers": {
+    "SR-11-7": {
+      "framework": "Federal Reserve / OCC SR 11-7 (Model Risk Management)",
+      "generated_at": "2026-12-27T11:54:24.699253+00:00",
+      "model_inventory": {
+        "model_id": "fraud-forge_calibrated_ensemble",
+        "version": "1.0.0",
+        "run_id": "run_9cae5302d75d",
+        "track": "tabular_fraud",
+        "base_model": {
+          "model_id": "forge_calibrated_ensemble",
+          "family": "lightgbm+xgboost+pytorch_mlp+pytorch_graphsage",
+          "revision": "pinned-local",
+          "weight_sha256": "9b5777186c0925a6b84a1d2595c10051bd81f066e9f6b09863f4168f8373ed22",
+          "license": "Apache-2.0",
+          "parameter_count_hint": "",
+          "local_path": null
+        },
+        "candidate_artifact_sha256": "6abed14d08b29013295de2e82500b0e1de7fb070c1b3855ca1995062b6e9aca0"
+      },
+      "conceptual_soundness": {
+        "dataset_id": "ds_public-credit_card-n6000_9b577718",
+        "dataset_fingerprint_sha256": "9b5777186c0925a6b84a1d2595c10051bd81f066e9f6b09863f4168f8373ed22",
+        "split_strategy": "temporal_entity",
+        "zero_leakage_verified": true,
+        "pii_redactions": 0,
+        "deterministic_seed": 42,
+        "reproducible_via": "forge reproduce run_9cae5302d75d"
+      },
+      "outcomes_analysis": {
+        "evaluation_metrics": {
+          "pr_auc": 0.85423,
+          "roc_auc": 0.93419,
+          "recall_at_1pct_fpr": 0.0,
+          "recall_at_0_5pct_fpr": 0.0,
+          "f1": 0.85845,
+          "brier_score": 0.05535,
+          "precision": 0.83186,
+          "recall": 0.88679,
+          "fpr_at_threshold": 0.05672,
+          "threshold": 0.05,
+          "tp": 94,
+          "fp": 19,
+          "tn": 316,
+          "fn": 12,
+          "dollar_loss_prevented": 52604.43,
+          "net_dollar_saved": 52129.43,
+          "fairness_disparity": 0.0905,
+          "fairness_slices": {
+            "F": {
+              "count": 197.0,
+              "fpr": 0.1067,
+              "tpr": 0.8298
+            },
+            "M": {
+              "count": 244.0,
+              "fpr": 0.0162,
+              "tpr": 0.9322
+            }
+          },
+          "top_flagged_example_reasons": [
+            {
+              "feature": "entity_tx_count",
+              "value": 1.0,
+              "z_score": -1.126,
+              "importance": 0.4032,
+              "contribution": -0.4541,
+              "direction": "decreases_risk"
+            },
+            {
+              "feature": "hour_of_day",
+              "value": 23.0,
+              "z_score": 1.418,
+              "importance": 0.1083,
+              "contribution": 0.1535,
+              "direction": "increases_risk"
+            },
+            {
+              "feature": "category_code",
+              "value": 0.0,
+              "z_score": -1.622,
+              "importance": 0.0555,
+              "contribution": -0.09,
+              "direction": "decreases_risk"
+            },
+            {
+              "feature": "device_shared_entities",
+              "value": 1.0,
+              "z_score": -1.602,
+              "importance": 0.0355,
+              "contribution": -0.0569,
+              "direction": "decreases_risk"
+            },
+            {
+              "feature": "log_amount",
+              "value": 4.5335,
+              "z_score": 0.552,
+              "importance": 0.0765,
+              "contribution": 0.0422,
+              "direction": "increases_risk"
+            }
+          ]
+        },
+        "benchmark_vs_baseline": {
+          "candidate_pr_auc": 0.85423,
+          "rule_baseline_pr_auc": 0.25358,
+          "gain_over_baseline": 0.60065,
+          "candidate_recall_at_1pct_fpr": 0.0,
+          "rule_baseline_recall_at_1pct_fpr": 0.0,
+          "candidate_fpr": 0.05672,
+          "rule_baseline_fpr": 0.15821,
+          "p50_latency_ms": 7.766,
+          "p95_latency_ms": 11.354,
+          "p99_latency_ms": 25.331,
+          "claims_per_second": 36821.3,
+          "peak_vram_mb": 162.56
+        }
+      },
+      "independent_validation": {
+        "policy_engine": "opa_rego_v1",
+        "validation_passed": false,
+        "violations": [
+          "FPR 0.0567 exceeds ceiling 0.0500"
+        ],
+        "human_approver": "Thomas G. Waweru",
+        "human_signature_cryptographically_verified": false,
+        "independent_offline_verifier": "forge-verify <passport_dir> --weights <artifact>"
+      }
+    },
+    "EU-AI-Act": {
+      "framework": "EU AI Act (Regulation (EU) 2024/1689 \u2014 High-Risk Technical Documentation)",
+      "generated_at": "2026-12-27T11:54:24.699253+00:00",
+      "article_10_data_governance": {
+        "dataset_datasheet_id": "ds_public-credit_card-n6000_9b577718",
+        "license": "CC0 / ODbL-1.0 Public Benchmark",
+        "sensitivity_tier": "public",
+        "row_count": 6000,
+        "label_balance": {
+          "0": 0.884667,
+          "1": 0.115333
+        },
+        "pii_redacted": true,
+        "redaction_findings": [],
+        "fairness_disparity": 0.0905,
+        "fairness_slices": {
+          "F": {
+            "count": 197.0,
+            "fpr": 0.1067,
+            "tpr": 0.8298
+          },
+          "M": {
+            "count": 244.0,
+            "fpr": 0.0162,
+            "tpr": 0.9322
+          }
+        }
+      },
+      "article_11_technical_documentation": {
+        "pipeline_spec_sha256": "3fd9a90cbc81408379fd244dbb391138364a9763072eeb5f62bf18334ebe19ac",
+        "git_commit": "0aa0c50",
+        "env_lock_sha256": "9eda299e667ea19079af653593dd239f4e7dd2c67fcc0c691335fc6d5632794d",
+        "hardware_fingerprint": {
+          "os": "Linux",
+          "os_release": "6.18.33.2-microsoft-standard-WSL2",
+          "machine": "x86_64",
+          "python_version": "3.12.8",
+          "cuda_available": true,
+          "gpu_name": "NVIDIA RTX PRO 1000 Blackwell Generation Laptop GPU",
+          "gpu_vram_mb": 8150.6,
+          "torch_version": "2.11.0+cu128"
+        },
+        "sbom_component_count": 139
+      },
+      "article_14_human_oversight": {
+        "stage_6_human_gate_required": true,
+        "human_approver": "Thomas G. Waweru",
+        "layer_3_exact_version_approvals": true
+      },
+      "article_15_robustness_cybersecurity": {
+        "zero_external_api_egress": true,
+        "dual_cryptographic_signing": "Ed25519 + NIST FIPS 204 ML-DSA-65",
+        "merkle_root": "e29b10356239c9477cc2c64b55328c51eed8f0d2e501320aee978e5e893fe31b",
+        "passport_id": "pass_ad0c13474d41"
+      },
+      "article_72_post_market_monitoring": {
+        "deployment_stage": "not_deployed",
+        "closed_loop_feedback_flywheel": "Enabled (human edits/approvals re-enter Stage 6 gated pipeline)"
+      }
+    },
+    "NIST-AI-RMF": {
+      "framework": "NIST AI Risk Management Framework (AI RMF 1.0)",
+      "generated_at": "2026-12-27T11:54:24.699253+00:00",
+      "govern": {
+        "opa_policy_sha256": "806a056606880d03bb81adc8cde6cabf7cf43d73781e56992e518a452b16acc2",
+        "policy_decision_sha256": "0664b197144262a315ec186a07e6d780df127b8255c79a1c4e87ef716da0d2c5",
+        "role_based_approval_enforced": true
+      },
+      "map": {
+        "intended_use": "Forge Calibrated Hybrid Ensemble (GBDT + MLP + GNN)",
+        "limitations": [
+          "Self-hosted open-weight/ML model validated on pinned holdout distribution only.",
+          "Monitor Stage 7 drift telemetry and capture human edits through the Closed-Loop Flywheel."
+        ],
+        "data_lineage_sha256": "9b5777186c0925a6b84a1d2595c10051bd81f066e9f6b09863f4168f8373ed22",
+        "base_model_sha256": "9b5777186c0925a6b84a1d2595c10051bd81f066e9f6b09863f4168f8373ed22"
+      },
+      "measure": {
+        "evaluation": {
+          "pr_auc": 0.85423,
+          "roc_auc": 0.93419,
+          "recall_at_1pct_fpr": 0.0,
+          "recall_at_0_5pct_fpr": 0.0,
+          "f1": 0.85845,
+          "brier_score": 0.05535,
+          "precision": 0.83186,
+          "recall": 0.88679,
+          "fpr_at_threshold": 0.05672,
+          "threshold": 0.05,
+          "tp": 94,
+          "fp": 19,
+          "tn": 316,
+          "fn": 12,
+          "dollar_loss_prevented": 52604.43,
+          "net_dollar_saved": 52129.43,
+          "fairness_disparity": 0.0905,
+          "fairness_slices": {
+            "F": {
+              "count": 197.0,
+              "fpr": 0.1067,
+              "tpr": 0.8298
+            },
+            "M": {
+              "count": 244.0,
+              "fpr": 0.0162,
+              "tpr": 0.9322
+            }
+          },
+          "top_flagged_example_reasons": [
+            {
+              "feature": "entity_tx_count",
+              "value": 1.0,
+              "z_score": -1.126,
+              "importance": 0.4032,
+              "contribution": -0.4541,
+              "direction": "decreases_risk"
+            },
+            {
+              "feature": "hour_of_day",
+              "value": 23.0,
+              "z_score": 1.418,
+              "importance": 0.1083,
+              "contribution": 0.1535,
+              "direction": "increases_risk"
+            },
+            {
+              "feature": "category_code",
+              "value": 0.0,
+              "z_score": -1.622,
+              "importance": 0.0555,
+              "contribution": -0.09,
+              "direction": "decreases_risk"
+            },
+            {
+              "feature": "device_shared_entities",
+              "value": 1.0,
+              "z_score": -1.602,
+              "importance": 0.0355,
+              "contribution": -0.0569,
+              "direction": "decreases_risk"
+            },
+            {
+              "feature": "log_amount",
+              "value": 4.5335,
+              "z_score": 0.552,
+              "importance": 0.0765,
+              "contribution": 0.0422,
+              "direction": "increases_risk"
+            }
+          ]
+        },
+        "benchmarking": {
+          "candidate_pr_auc": 0.85423,
+          "rule_baseline_pr_auc": 0.25358,
+          "gain_over_baseline": 0.60065,
+          "candidate_recall_at_1pct_fpr": 0.0,
+          "rule_baseline_recall_at_1pct_fpr": 0.0,
+          "candidate_fpr": 0.05672,
+          "rule_baseline_fpr": 0.15821,
+          "p50_latency_ms": 7.766,
+          "p95_latency_ms": 11.354,
+          "p99_latency_ms": 25.331,
+          "claims_per_second": 36821.3,
+          "peak_vram_mb": 162.56
+        },
+        "gate_checks": [
+          {
+            "name": "zero_leakage",
+            "passed": true,
+            "observed": true,
+            "threshold": true,
+            "message": "ok"
+          },
+          {
+            "name": "min_primary_metric",
+            "passed": true,
+            "observed": 0.85423,
+            "threshold": 0.25,
+            "message": "ok"
+          },
+          {
+            "name": "min_gain_over_baseline",
+            "passed": true,
+            "observed": 0.60065,
+            "threshold": -0.05,
+            "message": "ok"
+          },
+          {
+            "name": "max_fpr_at_threshold",
+            "passed": false,
+            "observed": 0.05672,
+            "threshold": 0.05,
+            "message": "FPR 0.0567 exceeds ceiling 0.0500"
+          },
+          {
+            "name": "max_fairness_disparity",
+            "passed": true,
+            "observed": 0.0905,
+            "threshold": 0.25,
+            "message": "ok"
+          },
+          {
+            "name": "max_p95_latency_ms",
+            "passed": true,
+            "observed": 11.354,
+            "threshold": 150.0,
+            "message": "ok"
+          },
+          {
+            "name": "max_peak_vram_mb",
+            "passed": true,
+            "observed": 162.56,
+            "threshold": 7800.0,
+            "message": "ok"
+          },
+          {
+            "name": "human_approval",
+            "passed": true,
+            "observed": true,
+            "threshold": true,
+            "message": "ok"
+          }
+        ]
+      },
+      "manage": {
+        "rollback_supported": true,
+        "canary_rollout_supported": true,
+        "tamper_evident_merkle_ledger": true
+      }
+    },
+    "DoD-RMF-ATO": {
+      "framework": "DoD RMF / IL5-IL6 Sovereign AI ATO Evidence Pack",
+      "generated_at": "2026-12-27T11:54:24.699253+00:00",
+      "boundary_posture": "Zero external AI API egress; air-gap verifiable via standalone forge-verify",
+      "cryptography": {
+        "classical_signature": "Ed25519",
+        "post_quantum_signature": "NIST FIPS 204 ML-DSA-65",
+        "transparency_log": "RFC 9162 domain-separated SHA-256 Merkle tree",
+        "passport_id": "pass_ad0c13474d41"
+      },
+      "supply_chain": {
+        "ml_sbom_sha256": "fb5acbd9949bdf9d9c37f4d9849fd3eaadcb1ab4a1808262182ca17dcf0a21e5",
+        "candidate_weight_sha256": "6abed14d08b29013295de2e82500b0e1de7fb070c1b3855ca1995062b6e9aca0",
+        "compute_backend": "local"
+      },
+      "determinism": {
+        "seed": 42,
+        "reproduction_command": "forge reproduce run_9cae5302d75d"
+      }
+    }
+  }
+}

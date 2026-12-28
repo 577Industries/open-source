@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "forge-verify"
-version = "1.5.0"
+version = "2.0.0"
 description = "Standalone, zero-trust offline verifier for all four 577i Post-Quantum Cryptographic Passports (Ed25519 + NIST FIPS 204 ML-DSA-65 + RFC 9162 Merkle proofs + artifact digest binding)."
 license = { text = "Apache-2.0" }
 requires-python = ">=3.12"

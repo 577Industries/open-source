@@ -39,8 +39,28 @@ STAGE_ORDER: tuple[StageName, ...] = (
 
 StageStatus = Literal["pending", "running", "passed", "failed", "blocked"]
 RolloutStage = Literal["shadow", "canary", "active", "rolled_back", "retired"]
-ComputeBackendType = Literal["local", "aws_vpc", "ssh_docker"]
+ComputeBackendType = Literal["local", "aws_vpc", "aws_govcloud", "ssh_docker"]
 RoutingMode = Literal["sovereign_only", "hybrid"]
+SovereigntyTier = Literal["zero_egress", "redacted_byok", "hybrid_byok"]
+DeploymentTopology = Literal["local_airgap", "byoc_vpc", "govcloud_enclave", "managed_single_tenant"]
+ProviderKind = Literal[
+    "local_forge",
+    "local_vllm",
+    "local_llamacpp",
+    "byok_openai",
+    "byok_anthropic",
+    "byok_gemini",
+    "optional_bedrock",
+    "optional_azure_openai",
+]
+GraduationStatus = Literal[
+    "observing",
+    "shadow_testing",
+    "ready_to_graduate",
+    "awaiting_human_signoff",
+    "graduated",
+    "rolled_back",
+]
 GuardrailLevel = Literal["none", "log", "pause", "block"]
 ApprovalStatus = Literal["pending", "approved", "rejected", "expired", "executed"]
 ToolEffect = Literal["read", "action"]
@@ -456,6 +476,127 @@ class AgentActionTrace(BaseModel):
     created_at: datetime = Field(default_factory=utc_now)
 
 
+class ProviderEndpointSpec(BaseModel):
+    """Pluggable inference provider specification (local open weights, BYOK frontier, or optional cloud adapter)."""
+
+    provider_id: str
+    provider_kind: ProviderKind
+    display_name: str
+    model_id: str
+    base_url: str = ""
+    region: str = ""
+    api_key_secret_name: str | None = None
+    input_cost_per_1m_usd: float = 0.0
+    output_cost_per_1m_usd: float = 0.0
+    supports_zero_egress: bool = False
+    enabled: bool = True
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class WorkflowSovereigntyPolicy(BaseModel):
+    """Per-workflow 3-tier sovereignty, egress allowlist, spend cap, and graduation threshold policy."""
+
+    workflow_id: str
+    sovereignty_tier: SovereigntyTier = "zero_egress"
+    deployment_topology: DeploymentTopology = "local_airgap"
+    primary_provider_id: str = "local-forge"
+    fallback_provider_id: str | None = None
+    shadow_local_provider_id: str | None = None
+    allowed_egress_hosts: list[str] = Field(default_factory=list)
+    max_monthly_spend_usd: float = 0.0
+    require_pii_redaction: bool = True
+    reversible_tokenization: bool = True
+    min_graduation_parity: float = 0.95
+    min_graduation_samples: int = 20
+    require_human_graduation_signoff: bool = True
+
+
+class PromptRedactionAudit(BaseModel):
+    """Cryptographically hashable receipt proving PII/secrets were scrubbed before any BYOK egress."""
+
+    audit_id: str
+    workflow_id: str
+    sovereignty_tier: SovereigntyTier
+    provider_id: str
+    prompt_sha256_before: str
+    prompt_sha256_after: str
+    redacted_entities: dict[str, int] = Field(default_factory=dict)
+    total_redactions: int = 0
+    reversible_tokens_issued: int = 0
+    egress_allowed: bool = False
+    blocked_reason: str | None = None
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class ShadowEvalSample(BaseModel):
+    """Single paired teacher-vs-student shadow evaluation observation with deterministic verifier verdict."""
+
+    sample_id: str
+    workflow_id: str
+    teacher_provider_id: str
+    teacher_model_id: str
+    student_model_id: str
+    prompt_sha256: str
+    teacher_latency_ms: float
+    student_latency_ms: float
+    teacher_cost_usd: float = 0.0
+    student_cost_usd: float = 0.0
+    verifier_name: str = "strict_json_schema"
+    teacher_verifier_passed: bool = True
+    student_verifier_passed: bool = True
+    parity_score: float = 1.0
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class WorkflowGraduationReport(BaseModel):
+    """Live graduation readiness scorecard comparing BYOK frontier spend vs. client-owned local model."""
+
+    workflow_id: str
+    status: GraduationStatus = "observing"
+    sovereignty_tier: SovereigntyTier = "zero_egress"
+    deployment_topology: DeploymentTopology = "local_airgap"
+    teacher_provider_id: str = ""
+    student_model_id: str = ""
+    sample_count: int = 0
+    mean_parity_score: float = 0.0
+    student_verifier_pass_rate: float = 0.0
+    teacher_verifier_pass_rate: float = 0.0
+    estimated_monthly_teacher_cost_usd: float = 0.0
+    estimated_monthly_student_cost_usd: float = 0.0
+    estimated_monthly_savings_usd: float = 0.0
+    estimated_savings_pct: float = 0.0
+    ready_for_graduation: bool = False
+    graduation_passport_id: str | None = None
+    updated_at: datetime = Field(default_factory=utc_now)
+
+
+class GraduationPassport(BaseModel):
+    """Portable, dual-signed proof that a workflow graduated from BYOK/frontier teacher to an owned local model."""
+
+    passport_version: str = "2.0.0"
+    passport_kind: Literal["forge_os_graduation"] = "forge_os_graduation"
+    passport_id: str
+    workflow_id: str
+    deployment_topology: DeploymentTopology
+    previous_sovereignty_tier: SovereigntyTier
+    graduated_sovereignty_tier: SovereigntyTier = "zero_egress"
+    teacher_provider_id: str
+    teacher_model_id: str
+    student_model_id: str
+    student_artifact_sha256: str
+    sample_count: int
+    mean_parity_score: float
+    student_verifier_pass_rate: float
+    estimated_savings_pct: float
+    human_approver: str | None = None
+    human_signature_verified: bool = False
+    signer_ed25519_key_id: str
+    signer_mldsa65_key_id: str
+    signature_ed25519: str
+    signature_mldsa65: str
+    created_at: datetime = Field(default_factory=utc_now)
+
+
 EXPORTABLE_MODELS: tuple[type[BaseModel], ...] = (
     DatasetDatasheet,
     PipelineSpec,
@@ -474,6 +615,12 @@ EXPORTABLE_MODELS: tuple[type[BaseModel], ...] = (
     CapabilityGrant,
     PreregisteredProtocol,
     AgentActionTrace,
+    ProviderEndpointSpec,
+    WorkflowSovereigntyPolicy,
+    PromptRedactionAudit,
+    ShadowEvalSample,
+    WorkflowGraduationReport,
+    GraduationPassport,
 )
 
 

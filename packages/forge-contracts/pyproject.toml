@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "forge-contracts"
-version = "1.5.0"
+version = "2.0.0"
 description = "Canonical schemas, deterministic hashing, and JSON Schema contracts for the 577i Forge Suite."
 license = { text = "Apache-2.0" }
 requires-python = ">=3.12"

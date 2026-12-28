@@ -14,7 +14,7 @@ from forge_verify.verifier import (
     verify_suite_passport,
 )
 
-__version__ = "1.5.0"
+__version__ = "2.0.0"
 
 __all__ = [
     "VerificationCheck",

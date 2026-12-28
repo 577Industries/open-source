@@ -5,6 +5,7 @@ Only depends on Python stdlib + cryptography (Ed25519 + NIST FIPS 204 ML-DSA-65)
 
 Supported Passport Kinds:
 - ``forge_os_model`` (Forge OS Model Passports)
+- ``forge_os_graduation`` (Forge OS Hybrid-to-Owned Workflow Graduation Passports)
 - ``forge_kinetic_mission`` (Forge Kinetic Robotics Mission & CBF Safety Passports)
 - ``forge_evolve_modernization`` (Forge Evolve Differential-Oracle Modernization Passports)
 - ``forge_qubit_pqc`` (Forge Qubit CBOM & Live PQC Compliance Passports)
@@ -150,7 +151,12 @@ def verify_suite_passport(
     passport = json.loads(fp_file.read_text(encoding="utf-8"))
     kind = str(passport.get("passport_kind", "unknown"))
     passport_id = passport.get("passport_id")
-    subject_id = passport.get("mission_id") or passport.get("slice_id") or passport.get("scan_id")
+    subject_id = (
+        passport.get("mission_id")
+        or passport.get("slice_id")
+        or passport.get("scan_id")
+        or passport.get("workflow_id")
+    )
     pub_ed_pem = pub_ed_file.read_text(encoding="utf-8")
     pub_pq_b64 = pub_pq_file.read_text(encoding="utf-8").strip() if pub_pq_file.is_file() else None
 
@@ -268,6 +274,22 @@ def verify_suite_passport(
             bool(policy) and checks_n >= 0,
             f"CBF Shield policy={policy} ({checks_n} checks, {interventions_n} interventions)",
         )
+    elif kind == "forge_os_graduation":
+        samples = int(passport.get("sample_count", 0))
+        parity = float(passport.get("mean_parity_score", 0.0))
+        v_rate = float(passport.get("student_verifier_pass_rate", 0.0))
+        human_ok = bool(passport.get("human_signature_verified", False))
+        grad_ok = samples > 0 and parity >= 0.90 and v_rate >= 0.90 and human_ok
+        detail = (
+            f"Workflow {passport.get('workflow_id')} graduated "
+            f"({samples} samples, parity={parity:.4f}, verifier={v_rate:.4f}, human_signed={human_ok})"
+            if grad_ok
+            else (
+                f"Graduation invariant failed: samples={samples}, parity={parity}, "
+                f"verifier={v_rate}, human_signed={human_ok}"
+            )
+        )
+        _record("os_graduation_parity_and_signoff", grad_ok, detail)
 
     return VerificationReport(
         verified=len(errors) == 0,

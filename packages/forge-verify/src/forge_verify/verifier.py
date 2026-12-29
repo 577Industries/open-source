@@ -22,7 +22,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-from cryptography.exceptions import InvalidSignature
+from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import mldsa
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
@@ -30,6 +30,17 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 LEAF_PREFIX = b"\x00"
 NODE_PREFIX = b"\x01"
 CANONICAL_FORMAT_VERSION = "rfc8785-jcs-v2"
+
+_MAX_JSON_BYTES = 4 * 1024 * 1024
+_MAX_JSON_DEPTH = 64
+_MAX_JSON_VALUES = 200_000
+_HEX_CHARS = frozenset("0123456789abcdefABCDEF")
+
+# Edwards25519 curve parameters (RFC 8032) for strict prime-order subgroup validation
+_ED25519_P = (1 << 255) - 19
+_ED25519_L = (1 << 252) + 27742317777372353535851937790883648493
+_ED25519_D = (-121665 * pow(121666, _ED25519_P - 2, _ED25519_P)) % _ED25519_P
+_ED25519_I = pow(2, (_ED25519_P - 1) // 4, _ED25519_P)
 
 SUPPORTED_SUITE_KINDS: frozenset[str] = frozenset(
     {
@@ -146,10 +157,81 @@ def compute_ed25519_key_id(public_pem: str) -> str:
 
 def compute_mldsa65_key_id(public_key_b64: str) -> str | None:
     try:
+        if not isinstance(public_key_b64, str) or not public_key_b64:
+            return None
         pub_raw = base64.b64decode(public_key_b64.encode("ascii"), validate=True)
+        if not pub_raw:
+            return None
         return f"mldsa65-{hashlib.sha256(pub_raw).hexdigest()[:16]}"
-    except ValueError:
+    except (ValueError, TypeError):
         return None
+
+
+def _ed25519_decode_canonical(raw: bytes) -> tuple[int, int] | None:
+    """Strictly decode a 32-byte RFC 8032 Edwards25519 point (rejects y >= p and non-canonical x == 0)."""
+    if len(raw) != 32:
+        return None
+    raw_int = int.from_bytes(raw, "little")
+    y = raw_int & ((1 << 255) - 1)
+    x_sign = raw_int >> 255
+    p = _ED25519_P
+    if y >= p:
+        return None
+    y2 = (y * y) % p
+    u = (y2 - 1) % p
+    v = (_ED25519_D * y2 + 1) % p
+    v3 = (v * v * v) % p
+    v7 = (v3 * v3 * v) % p
+    x = (u * v3 * pow((u * v7) % p, (p - 5) // 8, p)) % p
+    vx2 = (v * x * x) % p
+    if vx2 == (-u) % p:
+        x = (x * _ED25519_I) % p
+    elif vx2 != u:
+        return None
+    if x == 0 and x_sign == 1:
+        return None
+    if (x & 1) != x_sign:
+        x = (p - x) % p
+    return (x, y)
+
+
+def _ed25519_point_add(
+    p1: tuple[int, int, int, int],
+    p2: tuple[int, int, int, int],
+) -> tuple[int, int, int, int]:
+    """Complete unified extended twisted Edwards point addition (a = -1 mod p)."""
+    p = _ED25519_P
+    x1, y1, z1, t1 = p1
+    x2, y2, z2, t2 = p2
+    a = ((y1 - x1) * (y2 - x2)) % p
+    b = ((y1 + x1) * (y2 + x2)) % p
+    c = (2 * _ED25519_D * t1 * t2) % p
+    d = (2 * z1 * z2) % p
+    e = (b - a) % p
+    f = (d - c) % p
+    g = (d + c) % p
+    h = (b + a) % p
+    return ((e * f) % p, (g * h) % p, (f * g) % p, (e * h) % p)
+
+
+def _ed25519_is_prime_order_point(raw: bytes) -> bool:
+    """Return True iff raw encodes a canonical, non-identity, torsion-free (order L) Edwards25519 point."""
+    pt = _ed25519_decode_canonical(raw)
+    if pt is None:
+        return False
+    x, y = pt
+    if x == 0 and y == 1:
+        return False
+    acc = (0, 1, 1, 0)
+    addend = (x, y, 1, (x * y) % _ED25519_P)
+    k = _ED25519_L
+    while k:
+        if k & 1:
+            acc = _ed25519_point_add(acc, addend)
+        addend = _ed25519_point_add(addend, addend)
+        k >>= 1
+    rx, ry, rz, _ = acc
+    return rz != 0 and rx == 0 and (ry % _ED25519_P) == (rz % _ED25519_P)
 
 
 def hash_leaf(data: bytes) -> bytes:
@@ -172,9 +254,12 @@ def verify_merkle_inclusion_proof(
     for step in proof:
         if not isinstance(step, dict):
             return False
+        raw_hash = step.get("hash")
+        if not isinstance(raw_hash, str) or len(raw_hash) != 64 or not all(c in _HEX_CHARS for c in raw_hash):
+            return False
         try:
-            sibling = bytes.fromhex(step["hash"])
-        except (KeyError, TypeError, ValueError):
+            sibling = bytes.fromhex(raw_hash)
+        except ValueError:
             return False
         side = step.get("side")
         if side == "right":
@@ -186,7 +271,7 @@ def verify_merkle_inclusion_proof(
     return current.hex() == expected_root_hex
 
 
-def verify_ed25519_pem(public_pem: str, payload: bytes, signature_b64: str) -> bool:
+def verify_ed25519_pem(public_pem: Any, payload: bytes, signature_b64: Any) -> bool:
     try:
         if not isinstance(public_pem, str) or not isinstance(signature_b64, str) or not signature_b64:
             return False
@@ -194,13 +279,25 @@ def verify_ed25519_pem(public_pem: str, payload: bytes, signature_b64: str) -> b
         if not isinstance(pub, Ed25519PublicKey):
             return False
         sig = base64.b64decode(signature_b64.encode("ascii"), validate=True)
+        if len(sig) != 64:
+            return False
+        if int.from_bytes(sig[32:], "little") >= _ED25519_L:
+            return False
+        pub_raw = pub.public_bytes(
+            encoding=serialization.Encoding.Raw,
+            format=serialization.PublicFormat.Raw,
+        )
+        if not _ed25519_is_prime_order_point(pub_raw):
+            return False
+        if not _ed25519_is_prime_order_point(sig[:32]):
+            return False
         pub.verify(sig, payload)
         return True
-    except (ValueError, TypeError, InvalidSignature):
+    except (ValueError, TypeError, InvalidSignature, UnsupportedAlgorithm):
         return False
 
 
-def verify_mldsa65_b64(public_key_b64: str, payload: bytes, signature_b64: str) -> bool:
+def verify_mldsa65_b64(public_key_b64: Any, payload: bytes, signature_b64: Any) -> bool:
     """Verify a NIST FIPS 204 ML-DSA-65 post-quantum signature."""
     try:
         if not isinstance(public_key_b64, str) or not isinstance(signature_b64, str) or not signature_b64:
@@ -210,7 +307,7 @@ def verify_mldsa65_b64(public_key_b64: str, payload: bytes, signature_b64: str) 
         pub = mldsa.MLDSA65PublicKey.from_public_bytes(pub_raw)
         pub.verify(sig_raw, payload)
         return True
-    except (ValueError, TypeError, InvalidSignature):
+    except (ValueError, TypeError, InvalidSignature, UnsupportedAlgorithm):
         return False
 
 
@@ -218,7 +315,7 @@ def _verify_human_approval_dict(
     human_sig: Any,
     *,
     expected_digest_sha256: str,
-    expected_approver_name: str | None = None,
+    expected_approver_name: Any = None,
     allow_legacy_v1: bool = False,
 ) -> tuple[bool, str]:
     """Fail-closed cryptographic verification of a HumanApprovalSignature JSON object."""
@@ -242,21 +339,29 @@ def _verify_human_approval_dict(
     if role not in ("approver", "admin"):
         return False, f"Human approver role '{role}' is not authorized to sign approvals"
 
-    if expected_approver_name and str(human_sig["approver_name"]).strip() != expected_approver_name.strip():
-        return (
-            False,
-            (
-                f"Human approver mismatch: signature by '{human_sig['approver_name']}', "
-                f"passport names '{expected_approver_name}'"
-            ),
-        )
+    if expected_approver_name is not None:
+        if not isinstance(expected_approver_name, str):
+            return False, f"Human approver field must be a string, got {type(expected_approver_name).__name__}"
+        if expected_approver_name.strip() and str(human_sig["approver_name"]).strip() != expected_approver_name.strip():
+            return (
+                False,
+                (
+                    f"Human approver mismatch: signature by '{human_sig['approver_name']}', "
+                    f"passport names '{expected_approver_name}'"
+                ),
+            )
 
     if str(human_sig["signed_digest_sha256"]) != expected_digest_sha256:
         return False, "Human approval signature bound to wrong artifact digest"
 
     declared_key_id = human_sig.get("approver_key_id")
-    computed_key_id = compute_ed25519_key_id(str(human_sig["approver_public_pem"]))
-    if declared_key_id and str(declared_key_id) != computed_key_id:
+    try:
+        computed_key_id = compute_ed25519_key_id(str(human_sig["approver_public_pem"]))
+    except ValueError:
+        return False, "Human approver public key PEM contains invalid UTF-8 characters"
+    if declared_key_id is not None and (
+        not isinstance(declared_key_id, str) or (declared_key_id and declared_key_id != computed_key_id)
+    ):
         return False, "Human approver key_id does not match approver_public_pem fingerprint"
 
     payload_obj = {
@@ -266,13 +371,18 @@ def _verify_human_approval_dict(
         "challenge_nonce": human_sig["challenge_nonce"],
         "signed_digest_sha256": human_sig["signed_digest_sha256"],
     }
+    try:
+        candidates = _candidate_canonical_payloads(payload_obj, allow_legacy_v1=allow_legacy_v1)
+    except (ValueError, RecursionError):
+        return False, "Human approval signature payload cannot be canonically encoded"
+
     sig_ok = any(
         verify_ed25519_pem(
             str(human_sig["approver_public_pem"]),
             candidate,
             str(human_sig["signature_ed25519"]),
         )
-        for candidate in _candidate_canonical_payloads(payload_obj, allow_legacy_v1=allow_legacy_v1)
+        for candidate in candidates
     )
     if not sig_ok:
         return False, "Human approval Ed25519 signature invalid"
@@ -298,14 +408,83 @@ def _verify_issuer_trust(
     return False, f"Untrusted issuer key fingerprint (ed25519={ed_key_id}, mldsa65={pq_key_id})"
 
 
+def _no_duplicate_keys_hook(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    obj: dict[str, Any] = {}
+    for k, v in pairs:
+        if k in obj:
+            raise ValueError(f"Duplicate JSON object key: {k!r}")
+        obj[k] = v
+    return obj
+
+
+def _validate_json_limits(data: Any) -> None:
+    """Iteratively enforce safe nesting depth and value count limits on parsed JSON."""
+    stack: list[tuple[Any, int]] = [(data, 0)]
+    count = 0
+    while stack:
+        node, depth = stack.pop()
+        if depth > _MAX_JSON_DEPTH:
+            raise ValueError(f"JSON nesting exceeds maximum depth ({_MAX_JSON_DEPTH})")
+        count += 1
+        if count > _MAX_JSON_VALUES:
+            raise ValueError(f"JSON value count exceeds limit ({_MAX_JSON_VALUES})")
+        if isinstance(node, dict):
+            for v in node.values():
+                stack.append((v, depth + 1))
+        elif isinstance(node, list):
+            for item in node:
+                stack.append((item, depth + 1))
+
+
+def _loads_strict_json_dict(raw_text: str, label: str) -> tuple[dict[str, Any] | None, str | None]:
+    if len(raw_text) > _MAX_JSON_BYTES:
+        return None, f"{label} exceeds maximum JSON size ({_MAX_JSON_BYTES} bytes)"
+    try:
+        data = json.loads(raw_text, object_pairs_hook=_no_duplicate_keys_hook)
+        _validate_json_limits(data)
+    except (json.JSONDecodeError, ValueError, RecursionError) as exc:
+        return None, f"Failed to parse {label}: {exc}"
+    if not isinstance(data, dict):
+        return None, f"{label} must contain a JSON object"
+    return data, None
+
+
 def _load_json_dict(path: Path) -> tuple[dict[str, Any] | None, str | None]:
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError, UnicodeDecodeError) as exc:
-        return None, f"Failed to parse {path.name}: {exc}"
-    if not isinstance(data, dict):
-        return None, f"{path.name} must contain a JSON object"
-    return data, None
+        if path.stat().st_size > _MAX_JSON_BYTES:
+            return None, f"{path.name} exceeds maximum JSON size ({_MAX_JSON_BYTES} bytes)"
+        raw_text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        return None, f"Failed to read {path.name}: {exc}"
+    return _loads_strict_json_dict(raw_text, path.name)
+
+
+def _read_text_safe(path: Path) -> str | None:
+    try:
+        if path.stat().st_size > _MAX_JSON_BYTES:
+            return None
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def _is_safe_relative_path(name: str) -> bool:
+    """Reject null bytes, absolute paths, drive letters, and any `..` escaping above the bundle root."""
+    if not name or "\x00" in name:
+        return False
+    if name.startswith(("/", "\\")) or (len(name) >= 2 and name[1] == ":" and name[0].isalpha()):
+        return False
+    depth = 0
+    for part in name.replace("\\", "/").split("/"):
+        if part in ("", "."):
+            continue
+        if part == "..":
+            depth -= 1
+            if depth < 0:
+                return False
+        else:
+            depth += 1
+    return depth > 0
 
 
 def _is_strict_int(val: Any) -> bool:
@@ -313,7 +492,12 @@ def _is_strict_int(val: Any) -> bool:
 
 
 def _is_strict_number(val: Any) -> bool:
-    return isinstance(val, (int, float)) and not isinstance(val, bool) and math.isfinite(float(val))
+    if not isinstance(val, (int, float)) or isinstance(val, bool):
+        return False
+    try:
+        return math.isfinite(float(val))
+    except OverflowError:
+        return False
 
 
 def verify_suite_passport(
@@ -366,9 +550,10 @@ def verify_suite_passport(
         or passport.get("scan_id")
         or passport.get("workflow_id")
     )
-    pub_ed_pem = pub_ed_file.read_text(encoding="utf-8")
-    pub_pq_b64 = pub_pq_file.read_text(encoding="utf-8").strip() if pub_pq_file.is_file() else None
-    ed_key_id = compute_ed25519_key_id(pub_ed_pem)
+    pub_ed_pem = _read_text_safe(pub_ed_file)
+    pub_pq_raw = _read_text_safe(pub_pq_file) if pub_pq_file.is_file() else None
+    pub_pq_b64 = pub_pq_raw.strip() if pub_pq_raw is not None else None
+    ed_key_id = compute_ed25519_key_id(pub_ed_pem) if pub_ed_pem is not None else None
     pq_key_id = compute_mldsa65_key_id(pub_pq_b64) if pub_pq_b64 else None
 
     # Verify declared authority key IDs match bundle keys when present
@@ -377,7 +562,7 @@ def verify_suite_passport(
     kid_mismatch: list[str] = []
     if declared_ed_kid and str(declared_ed_kid) != ed_key_id:
         kid_mismatch.append(f"ed25519 declared={declared_ed_kid} actual={ed_key_id}")
-    if declared_pq_kid and pq_key_id and str(declared_pq_kid) != pq_key_id:
+    if declared_pq_kid and pub_pq_file.is_file() and str(declared_pq_kid) != pq_key_id:
         kid_mismatch.append(f"mldsa65 declared={declared_pq_kid} actual={pq_key_id}")
     _record(
         "authority_key_fingerprint_binding",
@@ -393,7 +578,7 @@ def verify_suite_passport(
     }
     try:
         candidate_payloads = _candidate_canonical_payloads(unsigned, allow_legacy_v1=allow_legacy_v1)
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:
         _record("canonical_json_encoding", False, str(exc))
         return VerificationReport(
             verified=False,
@@ -450,26 +635,50 @@ def verify_suite_passport(
             "Missing or malformed artifact_filename / artifact_sha256 in forge_passport.json",
         )
     else:
-        resolved_root = passport_dir.resolve()
-        art_path = (passport_dir / artifact_fname).resolve()
-        if not art_path.is_relative_to(resolved_root):
+        if not _is_safe_relative_path(artifact_fname):
             _record(
                 "artifact_digest_binding",
                 False,
                 f"Rejected unsafe artifact_filename path traversal: {artifact_fname!r}",
             )
-        elif not art_path.is_file():
-            _record("artifact_digest_binding", False, f"Bound artifact missing: {artifact_fname}")
         else:
-            actual_sha = sha256_file(art_path)
-            art_verified = actual_sha == expected_sha
-            _record(
-                "artifact_digest_binding",
-                art_verified,
-                f"{artifact_fname} matches signed SHA-256 {actual_sha[:16]}... bit-for-bit"
-                if art_verified
-                else f"ARTIFACT TAMPER DETECTED on {artifact_fname}: expected {expected_sha}, got {actual_sha}",
-            )
+            try:
+                resolved_root = passport_dir.resolve()
+                art_path = (passport_dir / artifact_fname).resolve()
+                in_root = art_path.is_relative_to(resolved_root)
+                is_file = in_root and art_path.is_file()
+            except (OSError, ValueError) as exc:
+                _record(
+                    "artifact_digest_binding",
+                    False,
+                    f"Rejected invalid artifact_filename {artifact_fname!r}: {exc}",
+                )
+            else:
+                if not in_root:
+                    _record(
+                        "artifact_digest_binding",
+                        False,
+                        f"Rejected unsafe artifact_filename path traversal: {artifact_fname!r}",
+                    )
+                elif not is_file:
+                    _record("artifact_digest_binding", False, f"Bound artifact missing: {artifact_fname}")
+                else:
+                    try:
+                        actual_sha = sha256_file(art_path)
+                    except OSError as exc:
+                        _record("artifact_digest_binding", False, f"Unable to read bound artifact: {exc}")
+                    else:
+                        art_verified = actual_sha == expected_sha
+                        _record(
+                            "artifact_digest_binding",
+                            art_verified,
+                            f"{artifact_fname} matches signed SHA-256 {actual_sha[:16]}... bit-for-bit"
+                            if art_verified
+                            else (
+                                f"ARTIFACT TAMPER DETECTED on {artifact_fname}: "
+                                f"expected {expected_sha}, got {actual_sha}"
+                            ),
+                        )
 
     # Mandatory RFC 9162 Merkle inclusion proof + leaf-to-artifact binding + dual-signed checkpoint
     proof, proof_err = _load_json_dict(proof_file)
@@ -482,23 +691,27 @@ def verify_suite_passport(
         if not isinstance(raw_payload_json, str) or not isinstance(raw_steps, list) or not isinstance(proof_root, str):
             _record("merkle_inclusion_proof", False, "merkle_proof.json missing payload_json, proof, or merkle_root")
         else:
-            leaf_bytes = raw_payload_json.encode("utf-8")
-            merkle_ok = verify_merkle_inclusion_proof(leaf_bytes, raw_steps, proof_root)
+            try:
+                leaf_bytes = raw_payload_json.encode("utf-8")
+                merkle_ok = verify_merkle_inclusion_proof(leaf_bytes, raw_steps, proof_root)
+            except UnicodeEncodeError:
+                merkle_ok = False
             root_match = proof_root == passport.get("merkle_root")
             # Verify the Merkle leaf payload binds this passport's artifact digest
-            leaf_bound = False
-            try:
-                leaf_obj = json.loads(raw_payload_json)
-                if isinstance(leaf_obj, dict) and isinstance(expected_sha, str):
-                    bound_digests = {
-                        leaf_obj.get("artifact_sha256"),
-                        leaf_obj.get("student_artifact_sha256"),
-                        leaf_obj.get("modernized_sha256"),
-                        leaf_obj.get("cbom_sha256"),
-                    }
-                    leaf_bound = expected_sha in bound_digests
-            except json.JSONDecodeError:
-                leaf_bound = False
+            leaf_obj, _ = _loads_strict_json_dict(raw_payload_json, "merkle_proof.payload_json")
+            leaf_bound = (
+                leaf_obj is not None
+                and isinstance(expected_sha, str)
+                and any(
+                    leaf_obj.get(field_name) == expected_sha
+                    for field_name in (
+                        "artifact_sha256",
+                        "student_artifact_sha256",
+                        "modernized_sha256",
+                        "cbom_sha256",
+                    )
+                )
+            )
 
             _record(
                 "merkle_inclusion_proof",
@@ -529,7 +742,7 @@ def verify_suite_passport(
                     cp_ed = cp_root_ok and verify_ed25519_pem(
                         pub_ed_pem, cp_body, str(checkpoint.get("signature_ed25519", ""))
                     )
-                except (KeyError, ValueError):
+                except (KeyError, ValueError, RecursionError):
                     cp_body = b""
                     cp_ed = False
                 _record(
@@ -597,13 +810,11 @@ def verify_suite_passport(
             and _is_strict_int(interventions_n)
             and 0 <= interventions_n <= checks_n
         )
-        human_sep_ok = True
-        if min_human is not None and (
-            not _is_strict_number(min_human)
-            or float(min_human) <= 0.0
-            or (min_safe is not None and _is_strict_number(min_safe) and float(min_human) < float(min_safe))
-        ):
-            human_sep_ok = False
+        human_sep_ok = min_human is None or (
+            _is_strict_number(min_human)
+            and float(min_human) > 0.0
+            and (min_safe is None or (_is_strict_number(min_safe) and float(min_human) >= float(min_safe)))
+        )
         shield_ok = policy_ok and counts_ok and human_sep_ok
         _record(
             "kinetic_cbf_safety_shield",
@@ -752,9 +963,10 @@ def verify_model_passport(
         _record("bundle_json_parse", False, detail or "Malformed JSON in Model Passport bundle")
         return VerificationReport(verified=False, checks=checks, errors=errors)
 
-    pub_ed_pem = pub_ed_file.read_text(encoding="utf-8")
-    pub_pq_b64 = pub_pq_file.read_text(encoding="utf-8").strip() if pub_pq_file.is_file() else None
-    ed_key_id = compute_ed25519_key_id(pub_ed_pem)
+    pub_ed_pem = _read_text_safe(pub_ed_file)
+    pub_pq_raw = _read_text_safe(pub_pq_file) if pub_pq_file.is_file() else None
+    pub_pq_b64 = pub_pq_raw.strip() if pub_pq_raw is not None else None
+    ed_key_id = compute_ed25519_key_id(pub_ed_pem) if pub_ed_pem is not None else None
     pq_key_id = compute_mldsa65_key_id(pub_pq_b64) if pub_pq_b64 else None
     allow_legacy_v1 = _is_legacy_v1_version(passport.get("passport_version"))
 
@@ -775,7 +987,7 @@ def verify_model_passport(
                 if spec_ok
                 else f"Expected {recorded_spec_sha}, computed {computed_hashes[0]}",
             )
-        except ValueError as exc:
+        except (ValueError, RecursionError) as exc:
             _record("pipeline_spec_digest", False, str(exc))
 
     if ds_file.is_file():
@@ -828,7 +1040,11 @@ def verify_model_passport(
         consistency_errors.append("passport.sbom_sha256 != manifest.sbom_sha256")
     if passport.get("signer_ed25519_key_id") and passport.get("signer_ed25519_key_id") != ed_key_id:
         consistency_errors.append("passport.signer_ed25519_key_id mismatch")
-    if passport.get("signer_mldsa65_key_id") and pq_key_id and passport.get("signer_mldsa65_key_id") != pq_key_id:
+    if (
+        passport.get("signer_mldsa65_key_id")
+        and pub_pq_file.is_file()
+        and passport.get("signer_mldsa65_key_id") != pq_key_id
+    ):
         consistency_errors.append("passport.signer_mldsa65_key_id mismatch")
     _record(
         "cross_file_binding",
@@ -857,7 +1073,7 @@ def verify_model_passport(
             "human_approved_at": manifest.get("human_approved_at"),
         }
         man_candidates = _candidate_canonical_payloads(unsigned_manifest, allow_legacy_v1=allow_legacy_v1)
-    except (KeyError, ValueError) as exc:
+    except (KeyError, ValueError, RecursionError) as exc:
         man_candidates = []
         _record("release_manifest_ed25519", False, f"ReleaseManifest malformed: {exc}")
 
@@ -911,15 +1127,19 @@ def verify_model_passport(
         )
 
     # Mandatory ML-SBOM digest verification
-    sbom_sha = sha256_file(sbom_file)
-    sbom_ok = sbom_sha == manifest.get("sbom_sha256")
-    _record(
-        "ml_sbom_digest",
-        sbom_ok,
-        f"ML-SBOM SHA-256 verified ({sbom_sha[:16]}...)"
-        if sbom_ok
-        else f"ML-SBOM tampered: expected {manifest.get('sbom_sha256')}, got {sbom_sha}",
-    )
+    try:
+        sbom_sha = sha256_file(sbom_file)
+    except OSError as exc:
+        _record("ml_sbom_digest", False, f"Unable to read ML-SBOM: {exc}")
+    else:
+        sbom_ok = sbom_sha == manifest.get("sbom_sha256")
+        _record(
+            "ml_sbom_digest",
+            sbom_ok,
+            f"ML-SBOM SHA-256 verified ({sbom_sha[:16]}...)"
+            if sbom_ok
+            else f"ML-SBOM tampered: expected {manifest.get('sbom_sha256')}, got {sbom_sha}",
+        )
 
     # ModelPassport dual signature
     unsigned_passport = {
@@ -927,7 +1147,7 @@ def verify_model_passport(
     }
     try:
         pass_candidates = _candidate_canonical_payloads(unsigned_passport, allow_legacy_v1=allow_legacy_v1)
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:
         pass_candidates = []
         _record("model_passport_ed25519", False, f"ModelPassport malformed: {exc}")
 
@@ -966,19 +1186,18 @@ def verify_model_passport(
     if not isinstance(raw_payload_json, str) or not isinstance(raw_steps, list) or not isinstance(proof_root, str):
         _record("merkle_inclusion_proof", False, "merkle_proof.json missing payload_json, proof, or merkle_root")
     else:
-        leaf_bytes = raw_payload_json.encode("utf-8")
-        merkle_ok = verify_merkle_inclusion_proof(leaf_bytes, raw_steps, proof_root)
-        leaf_bound = False
         try:
-            leaf_obj = json.loads(raw_payload_json)
-            if isinstance(leaf_obj, dict):
-                leaf_bound = (
-                    leaf_obj.get("run_id") == run.get("run_id")
-                    and leaf_obj.get("candidate_artifact_sha256") == expected_artifact_sha
-                    and leaf_obj.get("manifest_id") == manifest.get("manifest_id")
-                )
-        except json.JSONDecodeError:
-            leaf_bound = False
+            leaf_bytes = raw_payload_json.encode("utf-8")
+            merkle_ok = verify_merkle_inclusion_proof(leaf_bytes, raw_steps, proof_root)
+        except UnicodeEncodeError:
+            merkle_ok = False
+        leaf_obj, _ = _loads_strict_json_dict(raw_payload_json, "merkle_proof.payload_json")
+        leaf_bound = (
+            leaf_obj is not None
+            and leaf_obj.get("run_id") == run.get("run_id")
+            and leaf_obj.get("candidate_artifact_sha256") == expected_artifact_sha
+            and leaf_obj.get("manifest_id") == manifest.get("manifest_id")
+        )
         _record(
             "merkle_inclusion_proof",
             merkle_ok and leaf_bound,
@@ -1009,7 +1228,7 @@ def verify_model_passport(
                 cp_ed = cp_root_ok and verify_ed25519_pem(
                     pub_ed_pem, cp_body, str(checkpoint.get("signature_ed25519", ""))
                 )
-            except (KeyError, ValueError):
+            except (KeyError, ValueError, RecursionError):
                 cp_body = b""
                 cp_ed = False
             _record(
@@ -1045,15 +1264,20 @@ def verify_model_passport(
             weight_verified = False
             _record("weight_digest_binding", False, f"Weights file not found: {weights_path}")
         else:
-            actual_w_sha = sha256_file(weights_path)
-            weight_verified = actual_w_sha == expected_artifact_sha
-            _record(
-                "weight_digest_binding",
-                weight_verified,
-                f"Weight file matches signed digest {actual_w_sha[:16]}... bit-for-bit"
-                if weight_verified
-                else f"WEIGHT TAMPER DETECTED: expected {expected_artifact_sha}, got {actual_w_sha}",
-            )
+            try:
+                actual_w_sha = sha256_file(weights_path)
+            except OSError as exc:
+                weight_verified = False
+                _record("weight_digest_binding", False, f"Unable to read weights file: {exc}")
+            else:
+                weight_verified = actual_w_sha == expected_artifact_sha
+                _record(
+                    "weight_digest_binding",
+                    weight_verified,
+                    f"Weight file matches signed digest {actual_w_sha[:16]}... bit-for-bit"
+                    if weight_verified
+                    else f"WEIGHT TAMPER DETECTED: expected {expected_artifact_sha}, got {actual_w_sha}",
+                )
 
     agent_verified: bool | None = None
     if agent_trace_path is not None:
@@ -1071,7 +1295,12 @@ def verify_model_passport(
                     for k, v in trace.items()
                     if k not in ("entry_hash", "signature_ed25519", "signature_mldsa65")
                 }
-                trace_candidates = _candidate_canonical_payloads(trace_unsigned, allow_legacy_v1=allow_legacy_v1)
+                try:
+                    trace_candidates = _candidate_canonical_payloads(
+                        trace_unsigned, allow_legacy_v1=allow_legacy_v1
+                    )
+                except (ValueError, RecursionError):
+                    trace_candidates = []
                 hash_ok = any(hashlib.sha256(c).hexdigest() == trace.get("entry_hash") for c in trace_candidates)
                 sig_ok = any(
                     verify_ed25519_pem(pub_ed_pem, c, str(trace.get("signature_ed25519", "")))
@@ -1082,7 +1311,9 @@ def verify_model_passport(
                 ds_bound = isinstance(pipeline_spec, dict) and trace.get("dataset_fingerprint") == pipeline_spec.get(
                     "dataset_fingerprint"
                 )
-                agent_verified = hash_ok and sig_ok and digest_bound and run_bound and ds_bound
+                agent_verified = (
+                    bool(trace_candidates) and hash_ok and sig_ok and digest_bound and run_bound and ds_bound
+                )
                 _record(
                     "agent_decision_chain",
                     agent_verified,

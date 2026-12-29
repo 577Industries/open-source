@@ -26,6 +26,7 @@ from forge_verify import (
     compute_ed25519_key_id,
     compute_mldsa65_key_id,
     verify_any_passport,
+    verify_ed25519_pem,
     verify_model_passport,
     verify_suite_passport,
 )
@@ -289,7 +290,7 @@ def test_neg_model_passport_missing_required_files_fail_closed(tmp_path: Path, m
 
 
 def test_neg_model_passport_tamper_and_crypto_vectors(tmp_path: Path) -> None:
-    """Negative vectors 6-14: Tampered SBOM, weights, PQC sig, Ed25519 sig, Merkle proof/checkpoint, human sig, issuer."""
+    """Negative vectors 6-14: Tampered SBOM, weights, sigs, Merkle proof/checkpoint, human sig, issuer."""
     # 6. Tampered SBOM
     d = _copy_golden(tmp_path / "t6", "forge_os_model")
     (d / "sbom.json").write_text((d / "sbom.json").read_text(encoding="utf-8") + " ", encoding="utf-8")
@@ -358,7 +359,7 @@ def test_neg_model_passport_tamper_and_crypto_vectors(tmp_path: Path) -> None:
 
 
 def test_neg_graduation_and_suite_fail_closed_vectors(tmp_path: Path) -> None:
-    """Negative vectors 15-24: Graduation human-sig bypass, threshold fail, missing Merkle/artifact, traversal, domain invariants."""
+    """Negative vectors 15-24: Graduation bypass, missing Merkle/artifact, traversal, domain invariants."""
     # 15. Graduation missing human_approval_signature.json (even though boolean=true!)
     d15 = _copy_golden(tmp_path / "t15", "forge_os_graduation")
     (d15 / "human_approval_signature.json").unlink()
@@ -439,3 +440,165 @@ def test_neg_graduation_and_suite_fail_closed_vectors(tmp_path: Path) -> None:
         extra_fields={"pqc_lab_all_verified": False},
     )
     assert verify_suite_passport(d24).verified is False
+
+
+def test_neg_ed25519_small_order_keys_rejected() -> None:
+    """Negative vector 25: All 8 Ed25519 small-order public keys MUST be rejected (RFC 8032 / torsion-free)."""
+    spki_prefix = bytes.fromhex("302a300506032b6570032100")
+    small_order_points = [
+        bytes([1] + [0] * 31),
+        bytes([0xEC] + [0xFF] * 30 + [0x7F]),
+        bytes.fromhex("0000000000000000000000000000000000000000000000000000000000000000"),
+        bytes.fromhex("0000000000000000000000000000000000000000000000000000000000000080"),
+        bytes.fromhex("c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a"),
+        bytes.fromhex("c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa"),
+        bytes.fromhex("26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05"),
+        bytes.fromhex("26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc85"),
+    ]
+    identity = bytes([1] + [0] * 31)
+    for pt in small_order_points:
+        pem = (
+            "-----BEGIN PUBLIC KEY-----\n"
+            + base64.b64encode(spki_prefix + pt).decode("ascii")
+            + "\n-----END PUBLIC KEY-----\n"
+        )
+        # Degenerate signatures (R = pt or R = identity, s = 0) that pass cofactored verification on any message
+        for r_bytes in (pt, identity):
+            sig_b64 = base64.b64encode(r_bytes + bytes(32)).decode("ascii")
+            assert verify_ed25519_pem(pem, b"arbitrary message", sig_b64) is False
+
+
+def test_neg_duplicate_keys_safe_distance_and_hostile_inputs_fail_closed(tmp_path: Path) -> None:
+    """Negative vectors 26-36: Duplicate JSON keys, string safe-distance, and hostile inputs never crash."""
+    # 26. Duplicate JSON keys in model_passport.json and forge_passport.json
+    d26a = _copy_golden(tmp_path / "t26a", "forge_os_model")
+    raw_mp = (d26a / "model_passport.json").read_text(encoding="utf-8")
+    (d26a / "model_passport.json").write_text(raw_mp.replace("{", '{"model_id":"spoofed",', 1), encoding="utf-8")
+    rep26a = verify_model_passport(d26a)
+    assert rep26a.verified is False
+    assert any(c.name == "bundle_json_parse" and not c.passed for c in rep26a.checks)
+
+    d26b = _copy_golden(tmp_path / "t26b", "forge_evolve_modernization")
+    raw_fp = (d26b / "forge_passport.json").read_text(encoding="utf-8")
+    (d26b / "forge_passport.json").write_text(raw_fp.replace("{", '{"slice_id":"spoofed",', 1), encoding="utf-8")
+    rep26b = verify_suite_passport(d26b)
+    assert rep26b.verified is False
+    assert any(c.name == "passport_json_parse" and not c.passed for c in rep26b.checks)
+
+    # 27. Kinetic min_safe_human_distance_m passed as string ("0.5") must fail closed
+    d27 = _build_custom_signed_suite(
+        tmp_path / "t27",
+        "forge_kinetic_mission",
+        extra_fields={"min_safe_human_distance_m": "0.5"},
+    )
+    rep27 = verify_suite_passport(d27)
+    assert rep27.verified is False
+    assert any(c.name == "kinetic_cbf_safety_shield" and not c.passed for c in rep27.checks)
+
+    # 28. Non-string human_approver (int 7) must fail closed without AttributeError
+    d28a = _copy_golden(tmp_path / "t28a", "forge_os_model")
+    rm28 = json.loads((d28a / "release_manifest.json").read_text(encoding="utf-8"))
+    rm28["human_approver"] = 7
+    (d28a / "release_manifest.json").write_text(json.dumps(rm28), encoding="utf-8")
+    rep28a = verify_model_passport(d28a)
+    assert rep28a.verified is False
+    assert any(c.name == "human_approval_signature" and not c.passed for c in rep28a.checks)
+
+    d28b = _build_custom_signed_suite(
+        tmp_path / "t28b",
+        "forge_os_graduation",
+        extra_fields={"human_approver": 7},
+    )
+    rep28b = verify_suite_passport(d28b)
+    assert rep28b.verified is False
+    assert any(c.name == "human_approval_signature" and not c.passed for c in rep28b.checks)
+
+    # 29. Corrupted non-UTF-8 authority public key files must fail closed without UnicodeDecodeError
+    d29a = _copy_golden(tmp_path / "t29a", "forge_os_model")
+    (d29a / "authority_public_key.pem").write_bytes(b"\xff\xfe\x00")
+    rep29a = verify_model_passport(d29a)
+    assert rep29a.verified is False
+    assert any(c.name == "model_passport_ed25519" and not c.passed for c in rep29a.checks)
+
+    d29b = _copy_golden(tmp_path / "t29b", "forge_qubit_pqc")
+    (d29b / "authority_mldsa65.pub.b64").write_bytes(b"\xff\xfe\x00")
+    rep29b = verify_suite_passport(d29b)
+    assert rep29b.verified is False
+    assert any(c.name == "suite_passport_mldsa65_pqc" and not c.passed for c in rep29b.checks)
+
+    # 30. Deeply nested JSON (100,000 levels and 65 levels) must fail closed without RecursionError
+    d30a = _copy_golden(tmp_path / "t30a", "forge_os_model")
+    (d30a / "model_passport.json").write_text('{"a":' + "[" * 100_000 + "]" * 100_000 + "}", encoding="utf-8")
+    rep30a = verify_model_passport(d30a)
+    assert rep30a.verified is False
+    assert any(c.name == "bundle_json_parse" and not c.passed for c in rep30a.checks)
+
+    d30b = _copy_golden(tmp_path / "t30b", "forge_qubit_pqc")
+    (d30b / "forge_passport.json").write_text('{"a":' + "[" * 65 + "]" * 65 + "}", encoding="utf-8")
+    rep30b = verify_suite_passport(d30b)
+    assert rep30b.verified is False
+    assert any(c.name == "passport_json_parse" and not c.passed for c in rep30b.checks)
+
+    # 31. Overlong integer (5,000 digits) must fail closed without ValueError crash
+    d31 = _copy_golden(tmp_path / "t31", "forge_os_model")
+    raw31 = (d31 / "model_passport.json").read_text(encoding="utf-8").rstrip()
+    (d31 / "model_passport.json").write_text(raw31[:-1] + f',"rows":{"9" * 5_000}}}', encoding="utf-8")
+    rep31 = verify_model_passport(d31)
+    assert rep31.verified is False
+    assert any(c.name == "bundle_json_parse" and not c.passed for c in rep31.checks)
+
+    # 32. Overflow integer (10**400) in numeric invariant must fail closed without OverflowError
+    d32 = _build_custom_signed_suite(
+        tmp_path / "t32",
+        "forge_qubit_pqc",
+        extra_fields={"cnsa2_readiness_pct": 10**400},
+    )
+    rep32 = verify_suite_passport(d32)
+    assert rep32.verified is False
+    assert any(c.name == "qubit_pqc_lab_verified" and not c.passed for c in rep32.checks)
+
+    # 33. NaN inside agent_trace.json must fail closed without ValueError crash
+    d33 = _copy_golden(tmp_path / "t33", "forge_os_model")
+    trace_file = d33 / "demo_agent_trace.json"
+    raw_trace = trace_file.read_text(encoding="utf-8").rstrip()
+    trace_file.write_text(raw_trace[:-1] + ',"score":NaN}', encoding="utf-8")
+    rep33 = verify_model_passport(d33, agent_trace_path=trace_file)
+    assert rep33.verified is False and rep33.agent_chain_verified is False
+
+    # 34. Null byte and escape-then-reenter path traversal in artifact_filename
+    d34a = _build_custom_signed_suite(
+        tmp_path / "t34a",
+        "forge_evolve_modernization",
+        artifact_filename="artifact.bin\x00.txt",
+        write_artifact=False,
+    )
+    rep34a = verify_suite_passport(d34a)
+    assert rep34a.verified is False
+    assert any(c.name == "artifact_digest_binding" and not c.passed for c in rep34a.checks)
+
+    d34b = _build_custom_signed_suite(
+        tmp_path / "t34b",
+        "forge_evolve_modernization",
+        artifact_filename="x/../../artifact.bin",
+        write_artifact=False,
+    )
+    rep34b = verify_suite_passport(d34b)
+    assert rep34b.verified is False
+    assert any(c.name == "artifact_digest_binding" and not c.passed for c in rep34b.checks)
+
+    # 35. Unhashable list in Merkle leaf digest field must fail closed without TypeError
+    d35 = _copy_golden(tmp_path / "t35", "forge_evolve_modernization")
+    mp35 = json.loads((d35 / "merkle_proof.json").read_text(encoding="utf-8"))
+    mp35["payload_json"] = json.dumps({"modernized_sha256": []})
+    (d35 / "merkle_proof.json").write_text(json.dumps(mp35), encoding="utf-8")
+    rep35 = verify_suite_passport(d35)
+    assert rep35.verified is False
+    assert any(c.name == "merkle_inclusion_proof" and not c.passed for c in rep35.checks)
+
+    # 36. Lone UTF-16 surrogate in passport JSON must fail closed without UnicodeEncodeError
+    d36 = _copy_golden(tmp_path / "t36", "forge_os_model")
+    raw36 = (d36 / "model_passport.json").read_text(encoding="utf-8").rstrip()
+    (d36 / "model_passport.json").write_text(raw36[:-1] + ',"note":"\\ud83d"}', encoding="utf-8")
+    rep36 = verify_model_passport(d36)
+    assert rep36.verified is False
+    assert any(c.name == "model_passport_ed25519" and not c.passed for c in rep36.checks)

@@ -1,0 +1,8 @@
+{
+  "min_observed_human_m": 0.85,
+  "mission_id": "msn_demo_workcell_001",
+  "robot_id": "workcell_sim_6dof_01",
+  "shield_interventions": 14,
+  "shield_total_checks": 2000,
+  "simulation_only": true
+}

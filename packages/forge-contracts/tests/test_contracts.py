@@ -14,7 +14,8 @@ from forge_contracts import (
 
 def test_canonical_json_key_order_invariance() -> None:
     a = {"z": 1, "a": {"y": 2.0, "x": -0.0}}
-    b = {"a": {"x": 0.0, "y": 2.0}, "z": 1}
+    b = {"a": {"x": 0.0, "y": 2}, "z": 1}
+    assert canonical_json_bytes(a) == b'{"a":{"x":0,"y":2},"z":1}'
     assert canonical_json_bytes(a) == canonical_json_bytes(b)
     assert sha256_json(a) == sha256_json(b)
 

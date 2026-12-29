@@ -502,10 +502,13 @@ class WorkflowSovereigntyPolicy(BaseModel):
     primary_provider_id: str = "local-forge"
     fallback_provider_id: str | None = None
     shadow_local_provider_id: str | None = None
+    allowed_provider_ids: list[str] = Field(default_factory=list)
     allowed_egress_hosts: list[str] = Field(default_factory=list)
     max_monthly_spend_usd: float = 0.0
+    spend_cap_stepdown_provider_id: str | None = None
     require_pii_redaction: bool = True
     reversible_tokenization: bool = True
+    custom_redaction_terms: list[str] = Field(default_factory=list)
     min_graduation_parity: float = 0.95
     min_graduation_samples: int = 20
     require_human_graduation_signoff: bool = True
@@ -516,6 +519,7 @@ class PromptRedactionAudit(BaseModel):
 
     audit_id: str
     workflow_id: str
+    conversation_id: str | None = None
     sovereignty_tier: SovereigntyTier
     provider_id: str
     prompt_sha256_before: str
@@ -523,6 +527,16 @@ class PromptRedactionAudit(BaseModel):
     redacted_entities: dict[str, int] = Field(default_factory=dict)
     total_redactions: int = 0
     reversible_tokens_issued: int = 0
+    redaction_scope: str = "regex_luhn_and_custom_denylist"
+    scope_limitations: list[str] = Field(
+        default_factory=lambda: [
+            (
+                "Regex, Luhn, and explicit custom denylist terms only; free-text names, street addresses, "
+                "and unstructured confidential prose are not guaranteed to be detected. Use zero_egress "
+                "for strict zero-leakage workloads."
+            )
+        ]
+    )
     egress_allowed: bool = False
     blocked_reason: str | None = None
     created_at: datetime = Field(default_factory=utc_now)
@@ -584,12 +598,91 @@ class GraduationPassport(BaseModel):
     teacher_model_id: str
     student_model_id: str
     student_artifact_sha256: str
+    artifact_filename: str | None = None
+    artifact_sha256: str | None = None
     sample_count: int
     mean_parity_score: float
     student_verifier_pass_rate: float
+    min_graduation_parity: float | None = None
+    min_student_verifier_pass_rate: float | None = None
     estimated_savings_pct: float
+    merkle_leaf_index: int | None = None
+    merkle_root: str | None = None
     human_approver: str | None = None
     human_signature_verified: bool = False
+    signer_ed25519_key_id: str
+    signer_mldsa65_key_id: str
+    signature_ed25519: str
+    signature_mldsa65: str
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+CostEventKind = Literal[
+    "success_tokens",
+    "failed_retry_escalation",
+    "shadow_eval",
+    "infra_active",
+    "infra_idle_allocated",
+    "human_review",
+    "amortized_train",
+]
+
+
+class CostEvent(BaseModel):
+    """Append-only hash-chained event capturing true all-in Cost per Accepted Result (CPAR)."""
+
+    event_id: str
+    workflow_id: str
+    task_id: str = ""
+    event_kind: CostEventKind
+    provider_id: str = ""
+    model_id: str = ""
+    cost_usd: float = 0.0
+    accepted_results: int = 0
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    latency_ms: float = 0.0
+    human_review_minutes: float = 0.0
+    utilization_pct: float | None = None
+    notes: str = ""
+    prev_hash: str = ""
+    entry_hash: str = ""
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class CPARSummary(BaseModel):
+    """Auditable all-in Cost per Accepted Result breakdown and utilization breakeven summary."""
+
+    workflow_id: str
+    accepted_results: int = 0
+    success_tokens_usd: float = 0.0
+    failed_retry_escalation_usd: float = 0.0
+    shadow_eval_usd: float = 0.0
+    infra_active_usd: float = 0.0
+    infra_idle_allocated_usd: float = 0.0
+    human_review_usd: float = 0.0
+    amortized_train_usd: float = 0.0
+    total_cost_usd: float = 0.0
+    cpar_usd: float | None = None
+    ledger_verified: bool = True
+    utilization_scenarios: dict[str, dict[str, float | None]] = Field(default_factory=dict)
+
+
+class GraduationRollbackReceipt(BaseModel):
+    """Dual-signed proof that a graduated workflow deterministically rolled back to its prior policy."""
+
+    receipt_version: str = "2.0.0"
+    receipt_id: str
+    workflow_id: str
+    graduation_passport_id: str | None = None
+    reason: str
+    triggered_by: str
+    previous_sovereignty_tier: SovereigntyTier
+    restored_sovereignty_tier: SovereigntyTier
+    previous_primary_provider_id: str
+    restored_primary_provider_id: str
+    previous_policy_sha256: str
+    restored_policy_sha256: str
     signer_ed25519_key_id: str
     signer_mldsa65_key_id: str
     signature_ed25519: str
@@ -621,6 +714,9 @@ EXPORTABLE_MODELS: tuple[type[BaseModel], ...] = (
     ShadowEvalSample,
     WorkflowGraduationReport,
     GraduationPassport,
+    CostEvent,
+    CPARSummary,
+    GraduationRollbackReceipt,
 )
 
 

@@ -1,0 +1,12 @@
+{
+  "approver_id": "usr_demo_approver",
+  "approver_key_id": "c9b6e79801f5bc4c",
+  "approver_name": "Demo Risk Approver",
+  "approver_public_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAcUNmKArnycP2HK5r3I+QXTRn1pOH3FGSo/zHfK5e6/U=\n-----END PUBLIC KEY-----\n",
+  "approver_role": "approver",
+  "auth_method": "ed25519_keypair",
+  "challenge_nonce": "demo-nonce-graduation-001",
+  "signature_ed25519": "LC9HHOZWitZQP9vH++4l0sR2MLVb+DhOLuUIvrLsw1LYkEgM3Bd/IvnUkrbYNorA1CHbCjMvQ0hGaOfYYbLBDQ==",
+  "signed_at": "2026-12-29T00:00:00+00:00",
+  "signed_digest_sha256": "0f58f46ce03d782ac3c5a913d2bcc8d8926df2cc19299f4e8c4c1072733b75cb"
+}

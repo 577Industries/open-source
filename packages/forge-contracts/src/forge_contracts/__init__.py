@@ -1,6 +1,12 @@
 """Shared v1.0 typed contracts and canonical hashing for Forge OS."""
 
-from forge_contracts.canonical import canonical_json_bytes, sha256_bytes, sha256_file, sha256_json
+from forge_contracts.canonical import (
+    CANONICAL_FORMAT_VERSION,
+    canonical_json_bytes,
+    sha256_bytes,
+    sha256_file,
+    sha256_json,
+)
 from forge_contracts.schemas import (
     EXPORTABLE_MODELS,
     SENSITIVITY_ORDER,
@@ -11,6 +17,9 @@ from forge_contracts.schemas import (
     BaseModelPin,
     CapabilityGrant,
     ComputeBackendType,
+    CostEvent,
+    CostEventKind,
+    CPARSummary,
     DatasetDatasheet,
     DeploymentRecord,
     DeploymentTopology,
@@ -20,6 +29,7 @@ from forge_contracts.schemas import (
     FlywheelCycleRecord,
     GateCheck,
     GraduationPassport,
+    GraduationRollbackReceipt,
     GraduationStatus,
     GuardrailLevel,
     HumanApprovalSignature,
@@ -56,6 +66,7 @@ from forge_contracts.schemas import (
 )
 
 __all__ = [
+    "CANONICAL_FORMAT_VERSION",
     "EXPORTABLE_MODELS",
     "SENSITIVITY_ORDER",
     "STAGE_ORDER",
@@ -63,8 +74,11 @@ __all__ = [
     "ApprovalStatus",
     "AutotuneTrialRecord",
     "BaseModelPin",
+    "CPARSummary",
     "CapabilityGrant",
     "ComputeBackendType",
+    "CostEvent",
+    "CostEventKind",
     "DatasetDatasheet",
     "DeploymentRecord",
     "DeploymentTopology",
@@ -74,6 +88,7 @@ __all__ = [
     "FlywheelCycleRecord",
     "GateCheck",
     "GraduationPassport",
+    "GraduationRollbackReceipt",
     "GraduationStatus",
     "GuardrailLevel",
     "HumanApprovalSignature",

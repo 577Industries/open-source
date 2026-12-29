@@ -1,0 +1,17 @@
+{
+  "column_count": 12,
+  "dataset_id": "ds_demo_fraud_v2",
+  "fingerprint_sha256": "4850d599ad49cc3e8d7c8e0c7fee56734b61b802bfd7d67591613dda09037d0b",
+  "name": "Synthetic Demo Fraud Dataset",
+  "row_count": 2000,
+  "split_manifest": {
+    "leakage_checked": true,
+    "leakage_passed": true,
+    "seed": 42,
+    "strategy": "temporal_entity",
+    "test_count": 300,
+    "train_count": 1400,
+    "val_count": 300
+  },
+  "version": "2.0.0"
+}

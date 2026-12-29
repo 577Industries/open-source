@@ -1,0 +1,149 @@
+{
+  "canonical_format": "rfc8785-jcs-v2",
+  "canonical_json_vectors": [
+    {
+      "expected_canonical_utf8": "{\"a\":{\"x\":0,\"y\":85},\"z\":1}",
+      "expected_sha256": "6b5a9ef6ef8d73addf2fd06e8bfa8bc14142a26847a8ed5174a65071d2d7a096",
+      "input": {
+        "a": {
+          "x": -0.0,
+          "y": 85.0
+        },
+        "z": 1.0
+      },
+      "name": "key_sorting_and_integer_floats"
+    },
+    {
+      "expected_canonical_utf8": "{\"items\":[1,2.5,null],\"ok\":true,\"parity\":0.95,\"zero\":0}",
+      "expected_sha256": "801656b5c2cd4525dc71bf80109ee49f0ee0d8392005b8358f3b0568169af44a",
+      "input": {
+        "items": [
+          1.0,
+          2.5,
+          null
+        ],
+        "ok": true,
+        "parity": 0.95,
+        "zero": 0.0
+      },
+      "name": "nested_fractions_and_booleans"
+    },
+    {
+      "expected_canonical_utf8": "{\"label\":\"577i-v\u00e9rifi\u00e9\",\"score\":100}",
+      "expected_sha256": "cfff7edfeadc5783cf8ab37767bb8e7ddea87ff47a1fda09a1db76e58e0d1d6f",
+      "input": {
+        "label": "577i-v\u00e9rifi\u00e9",
+        "score": 100.0
+      },
+      "name": "unicode_passthrough"
+    }
+  ],
+  "demo_approver_key_id": "c9b6e79801f5bc4c",
+  "demo_ed25519_key_id": "1b664720e217994e",
+  "demo_issuer": true,
+  "demo_mldsa65_key_id": "mldsa65-b05ddd9687589243",
+  "demo_notice": "DEMO-ONLY TEST VECTOR KEYPAIR \u2014 NOT A 577 INDUSTRIES PRODUCTION TRUST ROOT",
+  "schema_version": "2.0.0",
+  "valid_bundles": [
+    {
+      "agent_trace_file": "demo_agent_trace.json",
+      "dir": "forge_os_model",
+      "expected_checks": [
+        "required_files",
+        "pipeline_spec_digest",
+        "dataset_fingerprint_binding",
+        "dataset_zero_leakage",
+        "cross_file_binding",
+        "release_manifest_ed25519",
+        "release_manifest_mldsa65_pqc",
+        "human_approval_signature",
+        "ml_sbom_digest",
+        "model_passport_ed25519",
+        "model_passport_mldsa65_pqc",
+        "merkle_inclusion_proof",
+        "merkle_checkpoint_ed25519",
+        "merkle_checkpoint_mldsa65_pqc",
+        "weight_digest_binding",
+        "agent_decision_chain",
+        "issuer_trust_root"
+      ],
+      "expected_verified": true,
+      "kind": "forge_os_model",
+      "passport_id": "pass_demo_os_model_001",
+      "weights_file": "demo_model_weights.bin"
+    },
+    {
+      "dir": "forge_os_graduation",
+      "expected_checks": [
+        "required_files",
+        "authority_key_fingerprint_binding",
+        "suite_passport_ed25519",
+        "suite_passport_mldsa65_pqc",
+        "artifact_digest_binding",
+        "merkle_inclusion_proof",
+        "merkle_checkpoint_ed25519",
+        "merkle_checkpoint_mldsa65_pqc",
+        "human_approval_signature",
+        "os_graduation_parity_and_signoff",
+        "issuer_trust_root"
+      ],
+      "expected_verified": true,
+      "kind": "forge_os_graduation",
+      "passport_id": "gpass_demo_grad_001"
+    },
+    {
+      "dir": "forge_evolve_modernization",
+      "expected_checks": [
+        "required_files",
+        "authority_key_fingerprint_binding",
+        "suite_passport_ed25519",
+        "suite_passport_mldsa65_pqc",
+        "artifact_digest_binding",
+        "merkle_inclusion_proof",
+        "merkle_checkpoint_ed25519",
+        "merkle_checkpoint_mldsa65_pqc",
+        "evolve_oracle_zero_violations",
+        "issuer_trust_root"
+      ],
+      "expected_verified": true,
+      "kind": "forge_evolve_modernization",
+      "passport_id": "epass_demo_evolve_001"
+    },
+    {
+      "dir": "forge_kinetic_mission",
+      "expected_checks": [
+        "required_files",
+        "authority_key_fingerprint_binding",
+        "suite_passport_ed25519",
+        "suite_passport_mldsa65_pqc",
+        "artifact_digest_binding",
+        "merkle_inclusion_proof",
+        "merkle_checkpoint_ed25519",
+        "merkle_checkpoint_mldsa65_pqc",
+        "kinetic_cbf_safety_shield",
+        "issuer_trust_root"
+      ],
+      "expected_verified": true,
+      "kind": "forge_kinetic_mission",
+      "passport_id": "kpass_demo_kinetic_001"
+    },
+    {
+      "dir": "forge_qubit_pqc",
+      "expected_checks": [
+        "required_files",
+        "authority_key_fingerprint_binding",
+        "suite_passport_ed25519",
+        "suite_passport_mldsa65_pqc",
+        "artifact_digest_binding",
+        "merkle_inclusion_proof",
+        "merkle_checkpoint_ed25519",
+        "merkle_checkpoint_mldsa65_pqc",
+        "qubit_pqc_lab_verified",
+        "issuer_trust_root"
+      ],
+      "expected_verified": true,
+      "kind": "forge_qubit_pqc",
+      "passport_id": "qpass_demo_qubit_001"
+    }
+  ]
+}

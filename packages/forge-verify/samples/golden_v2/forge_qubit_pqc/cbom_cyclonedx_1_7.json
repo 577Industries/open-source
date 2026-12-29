@@ -1,0 +1,1 @@
+{"bomFormat":"CycloneDX","cryptoProperties":[{"algorithm":"ML-DSA-65","fips":"FIPS-204","quantumSafe":true},{"algorithm":"ML-KEM-768","fips":"FIPS-203","quantumSafe":true}],"demo_issuer":true,"specVersion":"1.7"}

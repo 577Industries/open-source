@@ -1,0 +1,31 @@
+{
+  "candidate_artifact_sha256": "2963d070dd182962431633cd842a6b0826a52fc9fbaf6367b2fc338bd1b88e82",
+  "created_at": "2026-12-29T00:00:00+00:00",
+  "pipeline_spec": {
+    "base_model": {
+      "family": "gbdt+mlp",
+      "license": "Apache-2.0",
+      "model_id": "forge-demo-ensemble",
+      "revision": "demo-v2",
+      "weight_sha256": "4bd46bb554f27d27dedfcf344ebf952fb39ca125cb153b6113a3f85959d9a555"
+    },
+    "compute_backend": "local",
+    "dataset_fingerprint": "4850d599ad49cc3e8d7c8e0c7fee56734b61b802bfd7d67591613dda09037d0b",
+    "dataset_id": "ds_demo_fraud_v2",
+    "name": "Demo Fraud Calibrated Ensemble v2",
+    "pipeline_id": "demo-fraud-v2",
+    "seed": 42,
+    "track": "tabular_fraud",
+    "validation_policy": {
+      "max_p95_latency_ms": 150.0,
+      "min_gain_over_baseline": 0.0,
+      "min_primary_metric": 0.85,
+      "primary_metric_name": "pr_auc",
+      "require_human_approval": true,
+      "require_zero_leakage": true
+    }
+  },
+  "pipeline_spec_sha256": "9f833632a52b1d89caf8179c418991e20a91d8b9a27750d28bedfe6d576c061c",
+  "run_id": "run_demo_os_model_001",
+  "status": "passed"
+}
